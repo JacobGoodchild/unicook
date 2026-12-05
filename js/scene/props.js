@@ -401,6 +401,25 @@ export function makeWhole(item) {
       half.scale.set(1.1, 0.95, 0.9);
       return { group: g, color: COLORS.onion, w: 1.3 };
     }
+    case 'redonion': {
+      const half = add(new THREE.SphereGeometry(0.6, 20, 12, 0, Math.PI * 2, 0, Math.PI / 2), '#7A2F4E', { roughness: 0.6 });
+      half.scale.set(1.1, 0.95, 0.9);
+      return { group: g, color: '#C98AA8', w: 1.3 };
+    }
+    case 'springonion': {
+      const w = add(new THREE.CylinderGeometry(0.08, 0.08, 0.7, 8), '#F1F0E0');
+      w.rotation.z = Math.PI / 2; w.position.set(0.75, 0.08, 0);
+      const gr = add(new THREE.CylinderGeometry(0.075, 0.06, 1.5, 8), '#6FA544');
+      gr.rotation.z = Math.PI / 2; gr.position.set(-0.35, 0.08, 0);
+      return { group: g, color: '#8DBE5A', w: 2.2 };
+    }
+    case 'ginger': {
+      for (let i = 0; i < 3; i++) {
+        const k = add(new THREE.SphereGeometry(0.2, 10, 8), '#D8B07A');
+        k.scale.set(1.5, 0.8, 1); k.position.set(-0.3 + i * 0.3, 0.15, (i % 2) * 0.15 - 0.05);
+      }
+      return { group: g, color: '#EED9A4', w: 1.0 };
+    }
     case 'carrot': {
       const c = add(new THREE.CylinderGeometry(0.22, 0.1, 2.0, 14), COLORS.carrot);
       c.rotation.z = Math.PI / 2; c.position.y = 0.2;

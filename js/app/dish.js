@@ -1,7 +1,7 @@
 // The dish page: recipe, servings, step-by-step 3D player, timers, fix-my-dish.
 import { dishById, DISHES } from '../data/dishes.js';
 import { techniqueById } from '../data/techniques.js';
-import { $, $$, esc, rich, store, header, footer, ICONS, keepAwake, heatBadge, fmtMins, progress, setProgress } from './common.js';
+import { $, $$, esc, rich, store, header, footer, ICONS, keepAwake, heatText, fmtMins, progress, setProgress } from './common.js';
 import { startTimer, initTimers, onTimersChange } from './timers.js';
 import { createStageBox } from './stage-ui.js';
 
@@ -9,11 +9,6 @@ const params = new URLSearchParams(location.search);
 const dish = dishById[params.get('d')] || null;
 const app = $('#app');
 
-if (!dish) {
-  app.innerHTML = `${header('dishes')}<main class="wrap"><h1>Dish not found</h1><p><a href="./">See all dishes</a></p></main>`;
-} else {
-  render(dish);
-}
 
 // ---------- quantities ----------
 const FR = { 0.25: '¼', 0.5: '½', 0.75: '¾', 0.33: '⅓', 0.67: '⅔' };
@@ -272,7 +267,7 @@ function stepHTML(s, i) {
       <span class="step-title">${esc(s.title)}<span class="play-hint">Tap to watch</span></span>
     </button>
     <div class="step-body">
-      ${s.heat ? `<div class="step-heat">${esc(s.heat.charAt(0).toUpperCase() + s.heat.slice(1))} heat</div>` : ''}
+      ${s.heat ? `<div class="step-heat">${esc(heatText(s.heat))}</div>` : ''}
       <p class="step-text">${rich(s.text)}</p>
       ${timers ? `<div class="timers">${timers}</div>` : ''}
       ${s.why || tips ? `
@@ -283,4 +278,10 @@ function stepHTML(s, i) {
       ${techs.length ? `<div class="chips">${techs.map((id) => `<a class="chip" href="technique.html?t=${id}">Technique: ${esc(techniqueById[id].title)}</a>`).join('')}</div>` : ''}
     </div>
   </li>`;
+}
+
+if (!dish) {
+  app.innerHTML = `${header('dishes')}<main class="wrap"><h1>Dish not found</h1><p><a href="./">See all dishes</a></p></main>`;
+} else {
+  render(dish);
 }

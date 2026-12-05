@@ -7,7 +7,11 @@
 //   That's it: it gets its own page at dish.html?d=<id>, and a card on the home page.
 //   Preview any animation sequence in lab.html.
 import bolognese from './dishes/bolognese.js';
+import omelette from './dishes/omelette.js';
+import friedRice from './dishes/fried-rice.js';
+import traybake from './dishes/traybake.js';
+import dal from './dishes/dal.js';
 
-export const DISHES = [bolognese];
+export const DISHES = [bolognese, omelette, friedRice, traybake, dal];
 
 export const dishById = Object.fromEntries(DISHES.map((d) => [d.id, d]));

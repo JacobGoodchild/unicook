@@ -93,7 +93,14 @@ export function heatLevel(text) {
 export function heatBadge(text) {
   const n = heatLevel(text);
   const flames = Array.from({ length: 5 }, (_, i) => ICONS.flame.replace('<svg', `<svg class="${i < n ? 'on' : ''}"`)).join('');
-  return `<span class="flames">${flames}</span><span>${esc(text.charAt(0).toUpperCase() + text.slice(1))} heat</span>`;
+  return `<span class="flames">${flames}</span><span>${esc(heatText(text))}</span>`;
+}
+
+export function heatText(text) {
+  const t = text.charAt(0).toUpperCase() + text.slice(1);
+  if (/^oven/i.test(text)) return t;
+  if (/^off/i.test(text)) return 'Heat off';
+  return `${t} heat`;
 }
 
 export function fmtMins(m) {

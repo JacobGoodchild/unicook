@@ -22,12 +22,13 @@ export const ITEMS = {
   mince: { color: COLORS.minceRaw, size: 0.2, shape: 'blob' },
   browned: { color: COLORS.minceBrown, size: 0.2, shape: 'blob' },
   herbs: { color: COLORS.herb, size: 0.04 },
-  chicken: { color: COLORS.chicken, size: 0.5, shape: 'blob' },
-  potato: { color: '#EBD9A6', size: 0.4 },
-  rice: { color: COLORS.rice, size: 0.06, shape: 'grain' },
+  chicken: { color: COLORS.chicken, size: 0.8, shape: 'thigh' },
+  potato: { color: '#EBD9A6', size: 0.34 },
+  rice: { color: COLORS.rice, size: 0.12, shape: 'grain' },
   peas: { color: '#7DB04B', size: 0.1, shape: 'blob' },
   egg: { color: COLORS.eggCooked, size: 0.16, shape: 'blob' },
   springonion: { color: '#8DBE5A', size: 0.08 },
+  springwhite: { color: '#EDEFD8', size: 0.08 },
   lentil: { color: COLORS.lentil, size: 0.07, shape: 'blob' },
   spinach: { color: '#3F7A35', size: 0.22, shape: 'leaf' },
   tomato: { color: COLORS.tomato, size: 0.16 },
@@ -35,6 +36,9 @@ export const ITEMS = {
   cheese: { color: COLORS.parmesan, size: 0.06 },
   ham: { color: '#E59A9A', size: 0.14 },
   sweetcorn: { color: '#F2CC3A', size: 0.08, shape: 'blob' },
+  redonion: { color: '#C98AA8', size: 0.3 },
+  ginger: { color: '#EED9A4', size: 0.06 },
+  spices: { color: '#D9A441', size: 0.05 },
 };
 
 const geoms = {};
@@ -42,6 +46,7 @@ function geom(shape) {
   if (!geoms[shape]) {
     if (shape === 'blob') geoms[shape] = new THREE.IcosahedronGeometry(0.6, 0);
     else if (shape === 'grain') { geoms[shape] = new THREE.CapsuleGeometry(0.3, 0.9, 2, 6); geoms[shape].rotateZ(Math.PI / 2); }
+    else if (shape === 'thigh') { geoms[shape] = new THREE.SphereGeometry(0.6, 14, 10); geoms[shape].scale(1.3, 0.55, 1); }
     else if (shape === 'leaf') { geoms[shape] = new THREE.CircleGeometry(0.6, 7); geoms[shape].rotateX(-Math.PI / 2); }
     else geoms[shape] = new THREE.BoxGeometry(1, 1, 1);
   }

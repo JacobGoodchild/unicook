@@ -119,7 +119,10 @@ a.chip:hover { background: #DCE7D4; color: #2F4729; }
 @media (min-width: 760px) { .dish-card.flagship { flex-direction: row; align-items: center; gap: 32px; padding: 28px; } .dish-card.flagship .txt { flex: 1; display: flex; flex-direction: column; gap: 10px; } .dish-card.flagship h3 { font-size: 1.9rem; } }
 .dish-card .badge { position: absolute; top: 14px; right: 14px; font-size: 0.75rem; font-weight: 600; color: var(--sage); background: var(--sage-soft); padding: 3px 9px; border-radius: 999px; }
 .dish-card .badge.known { color: #fff; background: var(--sage); }
-.flag-art { width: 100%; max-width: 280px; aspect-ratio: 1; border-radius: 50%; background: radial-gradient(circle at 50% 50%, #B4361F 0 30%, #E9BE82 31% 52%, #fff 53% 66%, #F3EEE6 67%); flex: none; position: relative; margin: 0 auto; }
+.flag-art { width: 100%; height: auto; aspect-ratio: 16 / 10; object-fit: cover; border-radius: 12px; flex: none; order: -1; }
+@media (min-width: 760px) { .flag-art { width: 340px; aspect-ratio: 1; order: 0; } }
+.card-img { width: calc(100% + 40px); max-width: none; height: auto; margin: -20px -20px 4px; aspect-ratio: 16 / 9; object-fit: cover; border-radius: var(--radius) var(--radius) 0 0; background: var(--stage); }
+.dish-card .badge { z-index: 1; }
 .tech-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 12px; }
 .tech-card { padding: 16px 18px; background: var(--paper); border-radius: 12px; border: 1px solid var(--line); text-decoration: none; color: var(--ink); display: block; }
 .tech-card:hover { border-color: var(--line-2); color: var(--ink); background: #fffdfa; }

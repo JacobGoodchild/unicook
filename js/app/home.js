@@ -7,7 +7,6 @@ document.title = 'unicook · learn a handful of dishes by heart';
 const card = (d) => {
   const p = progress(d.id);
   const badge = p.known ? '<span class="badge known">Known by heart</span>' : p.cooked ? `<span class="badge">Cooked ${p.cooked}×</span>` : '';
-  const sw = `<div class="swatch" aria-hidden="true">${(d.swatch || []).map((c) => `<i style="background:${c}"></i>`).join('')}</div>`;
   if (d.flagship) {
     return `<a class="dish-card flagship" href="dish.html?d=${d.id}">${badge}
       <div class="txt">
@@ -16,9 +15,9 @@ const card = (d) => {
         <p>${esc(d.blurb.split('. ')[0])}. It teaches most of the skills the other dishes use.</p>
         <div class="meta"><span>Serves ${esc(d.serves.label || d.serves.base)}</span><span>Prep ${esc(d.times.prep)}</span><span>Cook ${esc(d.times.cook)}</span></div>
       </div>
-      <div class="flag-art" aria-hidden="true"></div></a>`;
+      <img class="flag-art" src="img/${d.id}.webp" alt="" width="480" height="480" loading="lazy"></a>`;
   }
-  return `<a class="dish-card" href="dish.html?d=${d.id}">${badge}${sw}
+  return `<a class="dish-card" href="dish.html?d=${d.id}">${badge}<img class="card-img" src="img/${d.id}.webp" alt="" width="480" height="480" loading="lazy">
     <h3>${esc(d.title)}</h3>
     <p>${esc(d.card || d.blurb.split('. ')[0] + '.')}</p>
     <div class="meta"><span>Serves ${esc(d.serves.label || d.serves.base)}</span><span>${esc(d.times.total || d.times.cook)}</span></div></a>`;

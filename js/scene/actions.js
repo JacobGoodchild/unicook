@@ -128,7 +128,7 @@ ACTIONS.has = {
     const c = v.contents;
     for (const item of o.items || []) {
       const name = typeof item === 'string' ? item : item.item;
-      c.add({ item: name, n: item.n ?? o.n ?? 30, tag: item.tag, color: item.color });
+      c.add({ item: name, n: item.n ?? o.n ?? 30, tag: item.tag, color: item.color, size: item.size });
     }
     if (o.tint) for (const [tag, col] of Object.entries(o.tint)) c.tint(tag, col, 1);
     if (o.liquid) c.setLiquid(o.liquid.level ?? 0.3, o.liquid.color ?? COLORS.sauce, o.liquid.opacity ?? 1);
@@ -203,7 +203,7 @@ ACTIONS.mise = {
 ACTIONS.dice = {
   dur: 4.2,
   focus: 'board',
-  label: (o) => `${o.fine ? 'Finely chop' : 'Dice'} the ${o.name || o.item}`,
+  label: (o) => o.text || `${o.fine ? 'Finely chop' : o.chunky ? 'Chop' : 'Dice'} the ${o.name || o.item}`,
   start(ctx, o) {
     const item = o.item || 'onion';
     const whole = makeWhole(item);
@@ -221,7 +221,7 @@ ACTIONS.dice = {
     ctx.layer.add(pileHolder);
     const pile = new Contents(pileHolder, 3);
     const knife = hold(ctx.R, makeKnife());
-    const cuts = o.fine ? 14 : 9;
+    const cuts = o.fine ? 14 : o.chunky ? 4 : 9;
     const right = vx + W / 2, left = vx - W / 2 + 0.15;
     let cutsDone = 0;
     const T0 = ctx.now();
@@ -240,7 +240,7 @@ ACTIONS.dice = {
       // add pieces as each cut finishes
       while (cutsDone < Math.min(cuts, ci) && p < 0.95) {
         const x = lerp(right - 0.1, left, (cutsDone + 1) / cuts) + 0.18;
-        pile.add({ item, n: o.fine ? 5 : 8, at: [x - 0.0, vz + 0.0], clump: 0.55, t0: T0 + t, dur: 0.1, color: whole.color, size: def.size });
+        pile.add({ item, n: o.fine ? 5 : o.chunky ? 3 : 8, at: [x - 0.0, vz + 0.0], clump: 0.55, t0: T0 + t, dur: 0.1, color: whole.color, size: o.chunky ? 0.32 : def.size });
         cutsDone++;
       }
       pile.update(T0 + t + 5, 0);
@@ -333,7 +333,7 @@ ACTIONS.add = {
       if (!added && p > 0.42) {
         added = true;
         const lip = v.group.worldToLocal(new THREE.Vector3(...wpos(bowl, V(0.6, 0.5, 0))));
-        items.forEach((x, i) => v.contents.add({ item: x.item, n: x.n ?? o.n ?? 36, from: lip.toArray(), t0: T0 + t + i * 0.05, dur: 0.6, color: x.color, tag: x.tag || x.item, spread: o.spread }));
+        items.forEach((x, i) => v.contents.add({ item: x.item, n: x.n ?? o.n ?? 36, from: lip.toArray(), t0: T0 + t + i * 0.05, dur: 0.6, color: x.color, size: x.size, tag: x.tag || x.item, spread: o.spread }));
         if (o.tint) for (const [tag, col] of Object.entries(o.tint)) v.contents.tint(tag, col, 1);
       }
       if (added) bc.pieces.forEach((pc) => (pc.alive = false));
@@ -1133,7 +1133,7 @@ ACTIONS.butter = {
       const m = ease.inOut(seg(p, 0.2, 0.9));
       knob.position.set(Math.sin(p * 5) * 0.4, v.ud.floor + 0.12 * (1 - m) + 0.02, Math.cos(p * 4) * 0.3);
       knob.scale.set(1 - m * 0.95, 1 - m * 0.95, 1 - m * 0.95);
-      c.setLiquid(0.012 + m * 0.01, '#F2D27A', 0.4 + m * 0.4);
+      c.setLiquid(0.012 + m * 0.01, '#F6E3A0', 0.15 + m * 0.25);
       c.bubbleRate = m * 12; c.bubbleSize = 0.05; c.bubbleColor = '#FFF6DA';
       ctx.R.set({ p: [v.group.position.x + 0.2, 0.9, v.group.position.z + 3.9], r: [-0.25, 0, 0], g: 0.75, th: 0.6 });
       if (p >= 1) knob.visible = false;
@@ -1270,10 +1270,196 @@ ACTIONS.slide = {
         moved = true;
         for (const part of [om.fixed, om.hinge]) { plate.group.attach(part); }
         om.fixed.position.set(0, 0.12, 0); om.hinge.position.set(0, 0.13, 0);
+        om.fixed.rotation.set(-Math.PI / 2, 0, 0); om.hinge.rotation.set(0, 0, Math.PI * 0.98);
+        om.fixed.scale.setScalar(0.85); om.hinge.scale.setScalar(0.85);
       }
       v.group.updateMatrixWorld();
       ctx.R.set({ p: wpos(v.group, V(0.0, 0.6, v.ud.radius + 2.7)), r: [-0.1, 0, v.group.rotation.z], g: 0.75, th: 0.5 });
       if (p >= 1) v.group.rotation.z = 0;
+    };
+  },
+};
+
+// ---------- More pieces for the staple dishes ----------
+
+/** Push things aside, pour beaten egg into the gap and scramble it in. */
+ACTIONS.scramble = {
+  dur: 5,
+  focus: (o) => o.spot || 'FL',
+  label: (o) => o.text || 'Push it aside, scramble the egg in the gap',
+  start(ctx, o) {
+    const v = ctx.vessel(o.v || 'pan', o.type, o.spot);
+    const c = v.contents;
+    const R = v.ud.radius;
+    const spat = hold(ctx.R, makeSpatula());
+    spat.scale.setScalar(0.7);
+    const [cx, cz] = center(v);
+    const fy = v.group.position.y + v.ud.floor;
+    const gap = [-R * 0.45, R * 0.2];
+    const pool = new THREE.Mesh(new THREE.CircleGeometry(R * 0.4, 24), mat('#F4C64A', { roughness: 0.4 }));
+    pool.rotation.x = -Math.PI / 2;
+    pool.position.set(gap[0], v.ud.floor + 0.03, gap[1]);
+    v.group.add(pool);
+    const pieces0 = c.pieces.map((pc) => [pc.r, pc.a]);
+    let curds = false;
+    const T0 = ctx.now();
+    return (p, t) => {
+      // 1. push everything to one side
+      const push = ease.inOut(seg(p, 0, 0.2));
+      c.pieces.forEach((pc, i) => {
+        if (!pieces0[i] || pc.tag === 'egg') return;
+        const [r, a] = pieces0[i];
+        const x = r * Math.cos(a), z = r * Math.sin(a);
+        const nx = lerp(x, Math.max(x, -R * 0.05) + R * 0.25, push * (x < R * 0.1 ? 1 : 0.3));
+        pc.r = Math.hypot(nx, z); pc.a = Math.atan2(z, nx);
+      });
+      const pour = seg(p, 0.2, 0.35);
+      pool.scale.setScalar(Math.max(0.01, ease.out(pour)) * (1 - seg(p, 0.55, 0.75)));
+      pool.visible = p > 0.2 && p < 0.75;
+      if (!curds && p > 0.5) {
+        curds = true;
+        c.add({ item: 'egg', n: o.n ?? 40, at: gap, clump: R * 0.7, t0: T0 + t, dur: 0.6, tag: 'egg' });
+      }
+      const mix = seg(p, 0.75, 1);
+      c.spinSpeed = mix > 0 && mix < 1 ? 2.2 : 0;
+      if (p < 0.2) aim(ctx.R, [cx + lerp(-R * 0.6, R * 0.1, push), fy + 0.15, cz + 0.2], V(0, 0, -2.2), [-0.6, 0.7, 0], 0.8, 0.7);
+      else if (p < 0.5) ctx.R.set({ p: [cx + R + 1.2, fy + 2, cz + 1.6], r: [-0.5, 0.7, 0], g: 0.6, th: 0.6 });
+      else {
+        const a = seg(p, 0.5, 1) * TAU * 3;
+        aim(ctx.R, [cx + gap[0] + Math.cos(a) * 0.3 * (1 + mix * 2), fy + 0.15, cz + gap[1] + Math.sin(a) * 0.3], V(0, 0, -2.2), [-0.6, 0.7, 0], 0.8, 0.7);
+      }
+      if (p < 0.4 && p > 0.15) {
+        const bowl = ctx.state.eggBowl ||= (() => { const b = makeVessel('bowl'); ctx.layer.add(b); const bc = new Contents(b); bc.setLiquid(0.2, '#F4C64A'); bc.update(0, 0); return b; })();
+        bowl.visible = true;
+        const tip = kf(pour, [[0, 0.3], [0.5, 1.3], [1, 0.3]]);
+        bowl.position.set(cx + gap[0] - 0.9, fy + 1.1, cz + gap[1] + 0.2);
+        bowl.rotation.set(0, 0, -tip);
+        bowl.updateMatrixWorld();
+        ctx.L.set({ p: wpos(bowl, V(-1.4, 0.7, 0.2)), r: [-0.3, -Math.PI / 2, -tip], g: 0.45, th: 0.45 });
+        ctx.fx.stream.set(wpos(bowl, V(0.6, 0.55, 0)), [cx + gap[0], fy + 0.05, cz + gap[1]], 0.13, '#F4C64A', pour > 0.1 && pour < 0.9 ? 1 : 0);
+      } else {
+        if (ctx.state.eggBowl) ctx.state.eggBowl.visible = false;
+        ctx.fx.stream.hide();
+      }
+    };
+  },
+};
+
+/** Check the temperature in the thickest part with a probe thermometer. */
+ACTIONS.probe = {
+  dur: 3.6,
+  focus: (o) => o.focus || 'tray',
+  label: (o) => o.text || 'Check the thickest part: 75 °C or above',
+  start(ctx, o) {
+    const v = ctx.vessel(o.v || 'tray', o.type || 'tray', o.spot || 'tray');
+    const g = new THREE.Group();
+    const stick = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 1.3, 6), mat(COLORS.steel, { metalness: 0.6, roughness: 0.3 }));
+    stick.position.y = -0.65;
+    g.add(stick);
+    const head = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.18, 0.75), mat('#E9E4DA'));
+    head.position.y = 0.05;
+    g.add(head);
+    const screen = new THREE.Mesh(new THREE.PlaneGeometry(0.4, 0.28), new THREE.MeshBasicMaterial({ color: '#2B3A2E' }));
+    screen.rotation.x = -Math.PI / 2; screen.position.set(0, 0.15, -0.1);
+    g.add(screen);
+    g.traverse((m) => { if (m.isMesh) m.castShadow = true; });
+    ctx.layer.add(g);
+    const target = v.contents.pieces.find((pc) => pc.tag === (o.tag || 'chicken'));
+    const s = v.group.scale.x;
+    const [tx, tz] = target ? [v.group.position.x + Math.cos(target.a) * target.r * s, v.group.position.z + Math.sin(target.a) * target.r * s] : center(v);
+    const ty = v.group.position.y + 0.35;
+    return (p) => {
+      const pos = kf(p, [[0, [tx + 1.2, ty + 2.2, tz + 1]], [0.3, [tx, ty + 1.1, tz]], [0.45, [tx, ty + 0.75, tz]], [0.85, [tx, ty + 0.75, tz]], [1, [tx + 1, ty + 2, tz + 1]]]);
+      g.position.set(...pos);
+      g.rotation.set(0.25, 0, -0.2);
+      screen.material.color.set(p > 0.5 && p < 0.9 ? '#5FB760' : '#2B3A2E');
+      ctx.R.set({ p: [pos[0] + 0.15, pos[1] + 0.45, pos[2] + 0.9], r: [-0.5, 0.15, 0], g: 0.7, th: 0.7 });
+    };
+  },
+};
+
+/** Lift a small pan and tip its contents (e.g. a tarka of spiced oil) over another vessel. */
+ACTIONS.tip = {
+  dur: 3.6,
+  focus: (o) => o.focus || 'hob',
+  label: (o) => o.text || 'Tip it over',
+  start(ctx, o) {
+    const src = ctx.vessel(o.from || 'small', o.fromType || 'frypan', o.fromSpot || 'FR');
+    const dst = ctx.vessel(o.v || 'pan', o.type, o.spot);
+    const start = src.group.position.clone();
+    const [dx, dz] = center(dst);
+    const color = o.color || '#C9822F';
+    let moved = false;
+    const T0 = ctx.now();
+    return (p, t) => {
+      const k = ease.inOut(seg(p, 0, 0.35));
+      const back = ease.inOut(seg(p, 0.8, 1));
+      const over = new THREE.Vector3(dx + 1.6, dst.group.position.y + dst.ud.rim + 0.6, dz - 0.2);
+      src.group.position.lerpVectors(start, over, k).lerp(start, back);
+      src.group.rotation.z = kf(p, [[0.3, 0], [0.5, 0.9], [0.75, 0.9], [0.85, 0]]);
+      src.group.updateMatrixWorld();
+      const flow = p > 0.45 && p < 0.75;
+      ctx.fx.stream.set(wpos(src.group, V(-src.ud.radius - 0.05, 0.3, 0)), [dx + 0.3, dst.group.position.y + dst.ud.floor + dst.contents.liquid.level, dz], 0.08, color, flow ? 1 : 0);
+      if (!moved && p > 0.55) {
+        moved = true;
+        src.contents.pieces.forEach((pc) => (pc.alive = false));
+        src.contents.setLiquid(0, null);
+        if (o.adds) dst.contents.add({ item: o.adds, n: o.n ?? 30, at: [0.3, 0], clump: 1.4, color: o.addColor, t0: T0 + t, dur: 0.3, from: [1.4, 1.2, 0] });
+        if (o.sizzle !== false) ctx.fx.steam.emit([dx, dst.group.position.y + dst.ud.rim, dz], 14, 0.8, 0.6);
+      }
+      if (p > 0.8) ctx.fx.steam.stop();
+      ctx.R.set({ p: wpos(src.group, V(0, 0.6, src.ud.radius + 2.0)), r: [-0.15, 0, src.group.rotation.z], g: 0.75, th: 0.5 });
+      if (p >= 1) { ctx.fx.stream.hide(); src.group.rotation.z = 0; }
+    };
+  },
+};
+
+/** Squeeze half a lemon over. */
+ACTIONS.squeeze = {
+  dur: 2.8,
+  focus: (o) => o.spot || 'FL',
+  label: (o) => o.text || 'A squeeze of lemon',
+  start(ctx, o) {
+    const v = ctx.vessel(o.v || 'pan', o.type, o.spot);
+    const [cx, cz] = center(v);
+    const top = surfaceY(v);
+    const lemon = new THREE.Mesh(new THREE.SphereGeometry(0.4, 16, 10, 0, TAU, 0, Math.PI / 2), mat('#F2D33B', { roughness: 0.5 }));
+    lemon.scale.set(1, 0.7, 1);
+    lemon.castShadow = true;
+    const face = new THREE.Mesh(new THREE.CircleGeometry(0.38, 16), mat('#FBEFA0'));
+    face.rotation.x = Math.PI / 2;
+    lemon.add(face);
+    ctx.layer.add(lemon);
+    const T0 = ctx.now();
+    let fired = false;
+    return (p, t) => {
+      const pos = [cx + 0.2 + kf(p, [[0, 1.5], [0.25, 0], [0.8, 0], [1, 1.5]]), top + 1.3, cz + 0.2];
+      lemon.position.set(...pos);
+      lemon.rotation.x = Math.PI;
+      const sq = p > 0.3 && p < 0.7 ? 0.85 + Math.sin(t * 14) * 0.08 : 1;
+      lemon.scale.set(sq, 0.7, 1 / sq);
+      if (!fired && p > 0.3) { fired = true; ctx.fx.sprinkles.burst([pos[0], pos[1] - 0.2, pos[2]], [cx, top, cz], { n: 14, t0: T0 + t, dur: 1, color: '#FFF3A6', size: 0.06, spread: 0.4, fall: 0.35 }); }
+      ctx.R.set({ p: [pos[0] + 0.1, pos[1] + 0.3, pos[2] + 0.8], r: [-0.4, 0.2, 0], g: 0.5 + (1 - sq) * 2, th: 0.8 });
+    };
+  },
+};
+
+/** Mix things on a tray with your hands (coating veg and chicken in oil and seasoning). */
+ACTIONS.mix = {
+  dur: 3.5,
+  focus: (o) => o.focus || 'tray',
+  label: (o) => o.text || 'Toss everything together with your hands',
+  start(ctx, o) {
+    const v = ctx.vessel(o.v || 'tray', o.type || 'tray', o.spot || 'tray');
+    const c = v.contents;
+    const [cx, cz] = center(v);
+    const base = c.pieces.map((pc) => pc.h);
+    return (p, t) => {
+      c.pieces.forEach((pc, i) => { pc.rot[1] += Math.sin(t * 8 + i) * 0.02; pc.h = base[i] + Math.max(0, Math.sin(t * 6 + i)) * 0.5; });
+      const a = p * TAU * 2;
+      ctx.L.set({ p: [cx - 0.8 + Math.cos(a) * 0.5, 1.0, cz + 1.0 + Math.sin(a) * 0.3], r: [-0.7, -0.4, 0], g: 0.45 + Math.sin(a * 2) * 0.2, th: 0.5 });
+      ctx.R.set({ p: [cx + 0.8 - Math.cos(a) * 0.5, 1.0, cz + 1.0 - Math.sin(a) * 0.3], r: [-0.7, 0.4, 0], g: 0.45 + Math.cos(a * 2) * 0.2, th: 0.5 });
+      if (p >= 1) c.pieces.forEach((pc, i) => (pc.h = base[i]));
     };
   },
 };

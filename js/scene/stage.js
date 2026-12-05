@@ -12,22 +12,25 @@ export const SPOTS = {
   FL: [2.5, 1.0], FR: [4.95, 1.0], BL: [2.5, -1.45], BR: [4.95, -1.45],
   sink: [-6.6, -0.9],
   plate: [-0.1, 2.4],
-  side: [0.2, 0.6],
+  side: [0.0, 0.9],
   oven: [7.3, 0.3],
+  tray: [3.7, 0.3],
+  side2: [0.1, -1.0],
 };
 
 const FOCUS = {
   board: { c: [-3.0, 0.7], s: [5.4, 4.0] },
   FL: { c: [2.5, 1.0], s: [5.0, 4.2] },
   BR: { c: [4.8, -1.0], s: [5.0, 4.2] },
-  BL: { c: [2.5, -1.0], s: [5.0, 4.2] },
+  BL: { c: [2.6, -1.25], s: [5.0, 4.4] },
   hob: { c: [3.6, -0.1], s: [6.6, 5.4] },
   sink: { c: [-5.6, -0.4], s: [6.0, 4.6] },
   plate: { c: [-0.1, 2.0], s: [4.4, 3.6] },
   bowls: { c: [-1.8, -1.6], s: [7.0, 4.6] },
   bench: { c: [-1.0, -0.4], s: [10.5, 7.0] },
   wide: { c: [0, -0.2], s: [15.5, 8.0] },
-  oven: { c: [6.4, 0.2], s: [6.0, 5.0] },
+  oven: { c: [5.6, 0.0], s: [7.6, 5.6] },
+  tray: { c: [3.7, 0.4], s: [5.6, 4.4] },
   sinkhob: { c: [-1.6, 0.0], s: [12.0, 6.5] },
   bowlsFront: { c: [0.2, 0.6], s: [4.4, 3.6] },
   FLplate: { c: [1.4, 1.2], s: [6.4, 4.4] },
@@ -365,12 +368,12 @@ export class Stage {
   vessel(key, type, spot) {
     const run = this.run;
     if (!run.vessels[key]) {
-      const defaults = { pan: ['frypan', 'FL'], pot: ['pot', 'BR'], plate: ['plate', 'plate'], colander: ['colander', 'sink'], bowl: ['bowl', 'side'], tray: ['tray', 'side'] };
+      const defaults = { pan: ['frypan', 'FL'], pot: ['pot', 'BR'], plate: ['plate', 'plate'], colander: ['colander', 'sink'], bowl: ['bowl', 'side'], tray: ['tray', 'tray'], small: ['frypan', 'FR'] };
       const [t, s] = defaults[key] || ['bowl', 'side'];
       const g = makeVessel(type || t);
       const sp = spot || s;
       const pos = Array.isArray(sp) ? sp : SPOTS[sp] || SPOTS.side;
-      g.position.set(pos[0], (type || t) === 'frypan' || (type || t) === 'casserole' || (type || t) === 'pot' || (type || t) === 'saucepan' ? 0.08 : 0, pos[1]);
+      g.position.set(pos[0], ['frypan', 'casserole', 'pot', 'saucepan', 'tray'].includes(type || t) ? 0.08 : 0, pos[1]);
       run.layer.add(g);
       const contents = new Contents(g, key.length * 13 + 3);
       run.vessels[key] = { key, group: g, contents, ud: g.userData, spot: sp };
