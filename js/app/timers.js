@@ -76,10 +76,24 @@ function ring(frac) {
   return `<svg class="ring" viewBox="0 0 22 22" aria-hidden="true"><circle cx="11" cy="11" r="${r}" fill="none" stroke="currentColor" stroke-opacity=".15" stroke-width="3"/><circle cx="11" cy="11" r="${r}" fill="none" stroke="currentColor" stroke-width="3" stroke-dasharray="${c}" stroke-dashoffset="${c * (1 - frac)}" transform="rotate(-90 11 11)" stroke-linecap="round"/></svg>`;
 }
 
+let lastKey = '';
 function render() {
   ensureTray();
   const now = Date.now();
-  tray.innerHTML = timers.map((t) => {
+  const key = timers.map((t) => `${t.id}:${t.done}:${t.paused}`).join('|');
+  if (key === lastKey) {
+    // same timers in the same states: only update the numbers, so buttons stay put under a finger
+    for (const t of timers) {
+      const el = tray.querySelector(`[data-id="${t.id}"]`);
+      if (!el || t.done) continue;
+      const left = t.paused ? t.left : t.end - now;
+      el.querySelector('.t').textContent = fmt(left);
+      const c = el.querySelectorAll('.ring circle')[1];
+      if (c) c.setAttribute('stroke-dashoffset', 2 * Math.PI * 9 * (1 - Math.max(0, Math.min(1, left / t.total))));
+    }
+  } else {
+    lastKey = key;
+    tray.innerHTML = timers.map((t) => {
     const left = t.paused ? t.left : t.end - now;
     const frac = Math.max(0, Math.min(1, left / t.total));
     if (t.done) {
@@ -93,7 +107,8 @@ function render() {
       <span class="t" style="color:var(--ink)">${fmt(left)}</span>
       <button data-act="pause" aria-label="${t.paused ? 'Resume' : 'Pause'} timer" style="color:var(--ink)">${t.paused ? ICONS.play : ICONS.pause}</button>
       <button data-act="remove" aria-label="Cancel timer" style="color:var(--ink)">${ICONS.close}</button></div>`;
-  }).join('');
+    }).join('');
+  }
   const running = timers.filter((t) => !t.done && !t.paused);
   const done = timers.filter((t) => t.done);
   if (done.length) document.title = `⏰ ${done[0].label} · done`;

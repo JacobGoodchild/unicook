@@ -91,7 +91,7 @@ export class Stage {
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
     this.renderer.shadowMap.enabled = true;
-    this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    this.renderer.shadowMap.type = THREE.PCFShadowMap;
     this.renderer.setClearColor(new THREE.Color(opts.background || '#F3EEE6'));
     container.appendChild(this.renderer.domElement);
     this.renderer.domElement.setAttribute('aria-hidden', 'true');
@@ -126,7 +126,7 @@ export class Stage {
     this.playing = false;
     this.speed = 1;
     this.listeners = {};
-    this.clock = new THREE.Clock();
+    this.clock = new THREE.Timer();
     this.visible = true;
     this.running = true;
 
@@ -383,6 +383,7 @@ export class Stage {
 
   loop() {
     requestAnimationFrame(this.loop);
+    this.clock.update();
     const dt = Math.min(this.clock.getDelta(), 0.05);
     if (!this.visible || document.hidden || !this.running) return;
     const run = this.run;
