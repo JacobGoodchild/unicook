@@ -7,23 +7,23 @@ import { ACTIONS } from './actions.js';
 
 // Where things live on the bench (x right, z towards the viewer).
 export const SPOTS = {
-  board: [-2.6, 0.9],
-  bowls: [[-3.9, -2.3], [-2.5, -2.3], [-1.1, -2.3], [0.3, -2.3], [-3.9, -0.9], [0.3, -0.6]],
+  board: [-3.0, 0.9],
+  bowls: [[-4.3, -2.55], [-2.85, -2.55], [-1.4, -2.55], [0.05, -2.55], [-3.55, -1.2], [-2.1, -1.2]],
   FL: [2.5, 1.0], FR: [4.95, 1.0], BL: [2.5, -1.45], BR: [4.95, -1.45],
   sink: [-6.6, -0.9],
-  plate: [-0.2, 2.0],
+  plate: [-0.1, 2.4],
   side: [0.2, 0.6],
   oven: [7.3, 0.3],
 };
 
 const FOCUS = {
-  board: { c: [-2.6, 0.7], s: [5.4, 4.0] },
+  board: { c: [-3.0, 0.7], s: [5.4, 4.0] },
   FL: { c: [2.5, 1.0], s: [5.0, 4.2] },
   BR: { c: [4.8, -1.0], s: [5.0, 4.2] },
   BL: { c: [2.5, -1.0], s: [5.0, 4.2] },
   hob: { c: [3.6, -0.1], s: [6.6, 5.4] },
   sink: { c: [-5.6, -0.4], s: [6.0, 4.6] },
-  plate: { c: [-0.2, 1.6], s: [4.4, 3.6] },
+  plate: { c: [-0.1, 2.0], s: [4.4, 3.6] },
   bowls: { c: [-1.8, -1.6], s: [7.0, 4.6] },
   bench: { c: [-1.0, -0.4], s: [10.5, 7.0] },
   wide: { c: [0, -0.2], s: [15.5, 8.0] },
@@ -54,6 +54,10 @@ class HandCtl {
   }
   apply(blend, dt) {
     let t;
+    if (this.used && !this.lastUsed) { this.snapshot(); this.local = 0; }
+    this.local = (this.local ?? 1) + dt / 0.45;
+    if (this.local < 1) blend = Math.min(blend, this.local);
+    this.lastUsed = this.used;
     if (this.used && this.tgt) {
       const b = ease.inOut(clamp(blend));
       t = {
@@ -74,7 +78,7 @@ class HandCtl {
     this.hand.setPose(t.g, t.th);
     this.used = false;
   }
-  snapshot() { this.snap = structuredClone(this.cur); }
+  snapshot() { this.snap = structuredClone(this.cur); this.local = 1; }
 }
 
 export class Stage {

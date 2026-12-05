@@ -66,7 +66,7 @@ function makeSpaghetti(n = 36, len = 2.6) {
     const s = new THREE.Mesh(geo, m);
     s.castShadow = true;
     const a = rand() * TAU;
-    sticks.push({ mesh: s, a, d: rand() * 0.12, lie: rand() * TAU, lieR: 0.2 + rand() * 0.6, lift: rand() * 0.06 });
+    sticks.push({ mesh: s, a, d: rand() * 0.12, lie: rand() * TAU, lieR: 0.1 + rand() * 0.45, lift: rand() * 0.06 });
     g.add(s);
   }
   g.userData.sticks = sticks;
@@ -87,6 +87,9 @@ function poseSpaghetti(g, fan, soft, floorY = 0) {
     const baseX = Math.cos(s.a) * s.d, baseZ = Math.sin(s.a) * s.d;
     const lyingX = Math.cos(s.lie + 1.3) * s.lieR, lyingZ = Math.sin(s.lie + 1.3) * s.lieR;
     const bx = lerp(baseX, lyingX, soft), bz = lerp(baseZ, lyingZ, soft);
+    const sc = lerp(1, 0.5, soft);
+    s.mesh.scale.y = sc;
+    up.multiplyScalar(sc);
     s.mesh.position.set(bx + up.x * (1 - soft), floorY + lerp(up.y, 0.06 + s.lift, soft), bz + up.z * (1 - soft));
   }
   g.userData.mat.color.set(soft > 0.5 ? COLORS.pasta : COLORS.pastaRaw);
@@ -292,7 +295,7 @@ ACTIONS.oil = {
       ctx.R.set({ p: wpos(bottle, V(0, 0.55, 0.9)), r: [-tilt * 1.25 + 0.15, 0.9, 0], g: 0.6, th: 0.5 });
       const flow = tilt > 0.85 ? 1 : 0;
       ctx.fx.stream.set(spout, [cx + 0.4, v.group.position.y + v.ud.floor, cz + 0.2], 0.035, COLORS.oil, flow);
-      if (flow) c.setLiquid(Math.max(startLevel, 0.015), startLevel > 0.05 ? null : COLORS.oil, startLevel > 0.05 ? 1 : 0.55);
+      if (flow) c.setLiquid(Math.max(startLevel, 0.015), startLevel > 0.05 ? null : COLORS.oil, startLevel > 0.05 ? 1 : 0.28);
       if (p >= 1) ctx.fx.stream.hide();
     };
   },
@@ -443,8 +446,9 @@ ACTIONS.cook = {
       if (spoon) {
         const ang = sp * TAU * 2;
         const rr = T * 0.45;
-        const target = stirring ? [cx + Math.cos(ang) * rr, fy + 0.18 + c.liquid.level, cz + Math.sin(ang) * rr * 0.8] : [cx + T + 0.6, fy + 1.6, cz + 1.2];
-        aim(ctx.R, target, V(0, 0, -2.4), [-0.75, 0.75, 0], 0.8, 0.7);
+        const near = windows.some(([a, b]) => p > a - 0.08 && p < b + 0.04);
+        spoon.visible = near;
+        if (near) aim(ctx.R, [cx + Math.cos(ang) * rr, fy + 0.18 + c.liquid.level, cz + Math.sin(ang) * rr * 0.8], V(0, 0, -2.4), [-0.75, 0.75, 0], 0.8, 0.7);
       }
       if (p >= 1) c.spinSpeed = 0;
     };
@@ -495,8 +499,8 @@ ACTIONS.dollop = {
     const fy = v.group.position.y + v.ud.floor;
     const blobs = [];
     for (let i = 0; i < 3; i++) {
-      const b = sauceBlob(0.28, o.color || '#9E2A17');
-      b.position.set(cx - 0.3 + i * 0.35, fy + 0.25, cz - 0.15 + (i % 2) * 0.3);
+      const b = sauceBlob(0.36, o.color || '#9E2A17');
+      b.position.set(cx - 0.35 + i * 0.4, fy + 0.34, cz - 0.15 + (i % 2) * 0.3);
       b.visible = false;
       ctx.layer.add(b);
       blobs.push(b);
@@ -695,8 +699,9 @@ ACTIONS.simmer = {
         c.spinSpeed = on ? 1.2 : 0;
         if (lid) lid.visible = !on;
         const a = s * TAU * 1.5;
-        const target = on ? [cx + Math.cos(a) * 0.6, fy + c.liquid.level + 0.15, cz + Math.sin(a) * 0.5] : [cx + 2.3, fy + 2.0, cz + 2.3];
-        aim(ctx.R, target, V(0, 0, -2.4), [-0.75, 0.75, 0], 0.8, 0.7);
+        const near = p > o.stirAt[0] - 0.08 && p < o.stirAt[1] + 0.04;
+        spoon.visible = near;
+        if (near) aim(ctx.R, [cx + Math.cos(a) * 0.6, fy + c.liquid.level + 0.15, cz + Math.sin(a) * 0.5], V(0, 0, -2.4), [-0.75, 0.75, 0], 0.8, 0.7);
       }
     };
   },
@@ -718,8 +723,8 @@ ACTIONS.taste = {
     const fy = surfaceY(v);
     return (p) => {
       blob.visible = p > 0.3;
-      const pos = kf(p, [[0, [cx + 0.6, fy + 1.0, cz + 0.6]], [0.25, [cx + 0.2, fy - 0.02, cz + 0.2]], [0.32, [cx + 0.2, fy + 0.02, cz + 0.2]], [0.6, [cx + 0.6, fy + 3.2, cz + 2.4]], [0.85, [cx + 0.6, fy + 3.2, cz + 2.4]], [1, [cx + 0.8, fy + 1.2, cz + 0.8]]]);
-      aim(ctx.R, pos, V(0, 0, -1.6), [kf(p, [[0.3, -0.7], [0.6, -0.2]]), 0.7, 0], 0.8, 0.7);
+      const pos = kf(p, [[0, [cx + 0.6, fy + 1.0, cz + 0.6]], [0.25, [cx + 0.2, fy - 0.02, cz + 0.2]], [0.32, [cx + 0.2, fy + 0.02, cz + 0.2]], [0.6, [cx + 1.0, fy + 1.6, cz + 1.5]], [0.85, [cx + 1.0, fy + 1.7, cz + 1.5]], [1, [cx + 0.8, fy + 1.2, cz + 0.8]]]);
+      aim(ctx.R, pos, V(0, 0, -1.6), [kf(p, [[0.3, -0.7], [0.6, -0.1]]), 0.7, 0], 0.8, 0.7);
     };
   },
 };
@@ -883,7 +888,6 @@ ACTIONS.toss = {
       v.group.add(nest);
       ctx.state[(o.v || 'pan') + 'Pasta'] = nest;
     }
-    nest.position.y = v.ud.floor + 0.1;
     hold(ctx.R, makeTongs());
     const [cx, cz] = center(v);
     const fy = v.group.position.y + v.ud.floor;
@@ -891,7 +895,7 @@ ACTIONS.toss = {
     return (p) => {
       const k = (p * 3) % 1;
       const lift = bump(k, 0.1, 0.7) * 0.5;
-      nest.position.y = v.ud.floor + 0.1 + lift;
+      nest.position.y = v.ud.floor + Math.max(0.1, c.liquid.level - 0.05) + lift;
       nest.rotation.y = p * TAU * 0.8;
       nest.children.forEach((r) => r.material.color.lerpColors(new THREE.Color(COLORS.pasta), tint, seg(p, 0, 0.8) * 0.8));
       c.spinSpeed = 1.2;

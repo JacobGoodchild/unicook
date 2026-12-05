@@ -32,6 +32,11 @@
   document.getElementById('run').onclick = run;
   document.getElementById('pp').onclick = (e) => { e.target.textContent = stage.toggle() ? 'Pause' : 'Play'; };
   stage.on('label', (l, i, n) => { document.getElementById('label').textContent = `${i + 1}/${n} ${l}`; });
+  if (params.get('dish')) {
+    const { dishById } = await import('./js/data/dishes.js');
+    const st = dishById[params.get('dish')].steps[+params.get('step') || 0];
+    ta.value = JSON.stringify(st.scene);
+  }
   run();
 </script>
 </body>
