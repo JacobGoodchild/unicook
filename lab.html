@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Animation lab · unicook</title>
+<meta name="robots" content="noindex">
+<style>
+  body { margin: 0; font: 15px/1.4 system-ui, sans-serif; background: #F3EEE6; color: #222; }
+  #stage { width: 100vw; height: 70vh; }
+  .bar { padding: 12px; display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  textarea { width: 100%; height: 6em; font: 13px monospace; }
+  #label { font-weight: 600; }
+</style>
+</head>
+<body>
+<div id="stage"></div>
+<div class="bar">
+  <span id="label"></span>
+  <button id="pp">Pause</button>
+  <button id="run">Play sequence</button>
+</div>
+<div class="bar"><textarea id="seq"></textarea></div>
+<script type="module">
+  import { Stage } from './js/scene/stage.js';
+  const params = new URLSearchParams(location.search);
+  const stage = new Stage(document.getElementById('stage'));
+  window.stage = stage;
+  const ta = document.getElementById('seq');
+  ta.value = params.get('seq') || '[{"a":"dice","item":"carrot"}]';
+  const run = () => { try { stage.play(JSON.parse(ta.value)); } catch (e) { alert(e.message); } };
+  document.getElementById('run').onclick = run;
+  document.getElementById('pp').onclick = (e) => { e.target.textContent = stage.toggle() ? 'Pause' : 'Play'; };
+  stage.on('label', (l, i, n) => { document.getElementById('label').textContent = `${i + 1}/${n} ${l}`; });
+  run();
+</script>
+</body>
+</html>

@@ -1,0 +1,235 @@
+// Shared technique explainers. Dish steps link to these with [[id]] or [[id|link text]].
+// Each technique can have a `demo`: a list of 3D animation pieces (same format as dish steps).
+import { C } from './colors.js';
+
+export const TECHNIQUES = [
+  {
+    id: 'mise-en-place',
+    tag: 'Mise en place',
+    title: 'Mise en place',
+    say: 'meez on plass',
+    short: 'Prepare and measure everything before you turn the heat on.',
+    body: [
+      'French for “everything in its place”. Before you start cooking, chop every vegetable, open every tin and measure every spoonful, then set them out in bowls in the order they’ll go in.',
+      'It feels slow, but it’s the single biggest thing that makes cooking calm. Once a pan is hot, things happen quickly: onions catch, garlic burns, mince stews. If you’re still chopping a pepper while that happens, something goes wrong. With everything ready, each step is just “tip this bowl in”.',
+    ],
+    points: [
+      'Read the whole recipe once before you start, so nothing surprises you halfway through.',
+      'Group things that go into the pan at the same time into one bowl.',
+      'Clear and wipe your bench first. A tidy space is a safer space.',
+      'Use the bowls you have. Mugs, side plates and the tin lids all work.',
+    ],
+    demo: [{ a: 'mise', items: [['onion', 'carrot', 'celery'], 'mushroom', 'pepper', 'courgette', 'garlic', 'mince'] }],
+  },
+  {
+    id: 'dicing',
+    tag: 'Dicing',
+    title: 'Dicing and the claw grip',
+    short: 'Cutting food into small, even cubes, safely.',
+    body: [
+      '**Why even pieces?** Food cooks from the outside in, so pieces of the same size cook at the same speed. Small pieces (around 5 mm, the thickness of a pencil) soften quickly and melt into a sauce.',
+      '**Holding the knife.** Grip the handle with your whole hand, with your thumb and the side of your index finger pinching the blade just in front of the handle. It feels odd at first but gives you far more control.',
+      '**The claw grip.** Your other hand holds the food with the fingertips curled under, like a claw, so your knuckles face the blade. The flat of the knife rests against your knuckles as a guide. Your fingertips are tucked away, so they can’t be cut. Move the claw back a little after each cut.',
+      '**Dicing an onion.** Cut it in half from top to root and peel off the skin. Lay each half flat. Make cuts from near the root to the top, but not through the root (it holds everything together). Then slice across those cuts and the onion falls into small dice. Throw away the root end.',
+      '**Long veg (carrot, celery, courgette).** Cut into lengths, slice each length into flat planks, cut the planks into sticks, then cut across the sticks into cubes. If something rolls, cut a thin slice off one side first so it sits flat.',
+    ],
+    points: [
+      'A sharp knife is safer than a blunt one: it needs less force, so it doesn’t slip.',
+      'Put a damp piece of kitchen roll under your board to stop it sliding.',
+      'Never try to catch a falling knife. Step back and let it drop.',
+      'Go slowly. Speed comes from practice, not from trying to be fast.',
+    ],
+    demo: [{ a: 'dice', item: 'onion' }, { a: 'dice', item: 'carrot' }, { a: 'dice', item: 'garlic', fine: true }],
+  },
+  {
+    id: 'browning',
+    tag: 'Browning',
+    title: 'Browning and the Maillard reaction',
+    say: 'my-YAR',
+    short: 'Why brown food tastes so good, and how not to steam it by mistake.',
+    body: [
+      'The Maillard reaction is what happens when proteins and sugars in food get hot enough (well above boiling point) and react together. It creates hundreds of new flavour compounds and a brown colour. It’s why toast tastes better than bread, and why seared meat tastes better than boiled meat. Grey meat hasn’t had it.',
+      'The catch: it can’t happen while food is wet, because water can’t get hotter than 100 °C. So browning is all about getting rid of moisture and keeping the pan hot.',
+      '**How to brown well.** Get the pan properly hot over medium-high heat with a little oil. Add the meat in a single layer, in batches if needed. Then leave it alone. It needs time touching the hot metal to form a crust. Only turn or break it up once the underside is deep brown.',
+      '**Why batches?** Too much meat at once cools the pan and releases more juice than can evaporate, so the meat sits in liquid and steams. It turns grey, not brown.',
+      '**The brown bits on the pan** (called *fond*) are concentrated flavour. Don’t scrub them away: [[deglazing|deglaze]] them into your sauce later.',
+    ],
+    points: [
+      'Listen: a loud sizzle means browning; quiet bubbling means steaming.',
+      'Stirring constantly stops a crust from forming. Be patient.',
+      'Dark brown is good. Black and acrid is burnt, so turn the heat down a little.',
+      'The same idea works for mushrooms, onions, chicken skin and roast potatoes.',
+    ],
+    demo: [
+      { a: 'has', v: 'pan', type: 'frypan', items: [{ item: 'mince', n: 120 }], heat: 0.85 },
+      { a: 'brown', v: 'pan', dur: 7 },
+    ],
+  },
+  {
+    id: 'soffritto',
+    tag: 'Soffritto',
+    title: 'Soffritto',
+    say: 'so-FREE-toe',
+    short: 'Onion, carrot and celery cooked slowly: the base of countless dishes.',
+    body: [
+      'Finely diced onion, carrot and celery, cooked gently in oil until soft and sweet. Italians call it soffritto, the French call it *mirepoix*, and you’ll find versions of it in soups, stews, ragùs, risottos and pies all over the world.',
+      'The goal is **soft and sweet, not brown**. Low, gentle heat breaks down the vegetables and brings out their natural sugars, giving a sauce a rounded, savoury-sweet depth that you can’t get any other way. This is why it takes 10–15 minutes and can’t be rushed.',
+    ],
+    points: [
+      'Medium-low heat. If it’s sizzling hard, it’s too hot.',
+      'Stir every couple of minutes, so nothing sits on the hot base for too long.',
+      'Done when the onion is translucent and a carrot piece squashes easily.',
+      'Starting a soup or stew with no recipe? Start with a soffritto.',
+    ],
+    demo: [
+      { a: 'has', v: 'pan', type: 'casserole', heat: 0.45 },
+      { a: 'oil', v: 'pan', heat: 0.45 },
+      { a: 'add', v: 'pan', items: ['onion', 'carrot', 'celery'], n: 50 },
+      { a: 'cook', v: 'pan', heat: 0.45, dur: 6, tints: { onion: ['#EBD9A0', 0, 1], celery: ['#B7C979', 0, 1] }, text: 'Low and slow: soften, don’t brown' },
+    ],
+  },
+  {
+    id: 'deglazing',
+    tag: 'Deglazing',
+    title: 'Deglazing',
+    short: 'Lifting the browned, stuck-on bits back into the sauce with a splash of liquid.',
+    body: [
+      'After browning meat or vegetables, the bottom of the pan is covered in dark, sticky bits. That’s called the *fond*, and it’s pure concentrated flavour from the [[browning|Maillard reaction]].',
+      'To deglaze, pour in a splash of liquid (stock, wine, water, even the juice from tinned tomatoes) while the pan is hot. It will hiss and steam. Then scrape the bottom firmly with a wooden spoon. The bits dissolve into the liquid and become part of your sauce.',
+    ],
+    points: [
+      'A wooden or silicone spoon won’t scratch the pan.',
+      'You only need a little liquid: a few tablespoons is enough.',
+      'Black, burnt bits will taste bitter. Leave those behind.',
+      'Your pan will also be much easier to wash up afterwards.',
+    ],
+    demo: [
+      { a: 'has', v: 'pan', type: 'casserole', heat: 0.6, fond: 0.9, items: ['onion', 'carrot', 'celery', 'mushroom', { item: 'mince', n: 60, color: C.minceBrown }], n: 26, tint: { onion: '#E0C98F' } },
+      { a: 'pour', v: 'pan', what: 'stock', level: 0.06, text: 'A splash of stock into the hot pan' },
+      { a: 'scrape', v: 'pan', dur: 5 },
+    ],
+  },
+  {
+    id: 'simmering',
+    tag: 'Simmering',
+    title: 'Simmering vs boiling',
+    short: 'Small lazy bubbles, or big rolling ones. They do very different jobs.',
+    body: [
+      '**A simmer** is a gentle bubble: a few small bubbles breaking the surface every second or two. It’s hot enough to cook slowly and blend flavours, without toughening meat or making a thick sauce stick and burn. Stews, sauces and soups simmer.',
+      '**A rolling boil** is fierce: big bubbles everywhere that don’t stop when you stir. It’s for cooking pasta, boiling water for rice or potatoes, and quickly [[reducing]] a thin liquid.',
+      'To get a simmer, bring the pot up to the boil, then turn the heat down until the bubbling calms. Every hob is different, so you’ll often need to nudge the heat up or down over the first few minutes.',
+    ],
+    points: [
+      'Lid on: it heats up faster and loses less liquid. Lid ajar: it thickens slowly. Lid off: it thickens faster.',
+      'A thick sauce bubbles in slow, spitting “blips”. That’s still a simmer.',
+      'If a sauce is catching on the bottom, the heat is too high or it needs a stir.',
+    ],
+    demo: [
+      { a: 'has', v: 'pan', type: 'casserole', items: ['onion', 'carrot', { item: 'mince', n: 60 }], n: 20, liquid: { level: 0.55, color: C.sauce }, tint: { mince: C.minceBrown } },
+      { a: 'simmer', v: 'pan', heat: 0.35, dur: 5, text: 'Simmer: small, lazy bubbles' },
+      { a: 'has', v: 'pot', type: 'pot', spot: 'BR', liquid: { level: 0.95, color: C.water, opacity: 0.75 } },
+      { a: 'boil', v: 'pot', salt: false, dur: 5, text: 'Rolling boil: big bubbles everywhere' },
+    ],
+  },
+  {
+    id: 'reducing',
+    tag: 'Reducing',
+    title: 'Reducing',
+    short: 'Letting water evaporate so a sauce thickens and its flavour concentrates.',
+    body: [
+      'When a sauce simmers without a lid, water escapes as steam. What’s left becomes thicker and more intensely flavoured. That’s reducing.',
+      'Because flavour concentrates, so does salt. A sauce that tastes perfectly seasoned at the start can taste too salty after an hour of reducing. That’s why recipes say to season lightly early and properly at the end.',
+    ],
+    points: [
+      'Too thin? Take the lid off and simmer for longer.',
+      'Too thick? Add a splash of water or stock.',
+      'Wide pans reduce faster than tall narrow ones (more surface for steam to escape from).',
+      'Season at the end, once the sauce has reduced.',
+    ],
+    demo: [
+      { a: 'has', v: 'pan', type: 'casserole', items: ['onion', 'carrot', 'mushroom', { item: 'mince', n: 60 }], n: 22, liquid: { level: 0.62, color: '#C24A2C' }, tint: { mince: C.minceBrown } },
+      { a: 'simmer', v: 'pan', heat: 0.5, dur: 7, reduce: [0.62, 0.42], liquidTo: '#9E2E19', text: 'Lid off: steam escapes, the sauce thickens' },
+    ],
+  },
+  {
+    id: 'al-dente',
+    tag: 'Al dente',
+    title: 'Al dente (and cooking pasta)',
+    say: 'al DEN-tay',
+    short: 'Pasta that is cooked through but still has a little bite.',
+    body: [
+      'Italian for “to the tooth”. Al dente pasta is tender but still slightly firm in the very centre when you bite it. It holds its shape in a sauce and doesn’t go soggy.',
+      '**How to cook pasta.** Use a big pot with plenty of water (about 1 litre per 100 g of pasta). Bring it to a rolling boil and add salt: around a teaspoon per litre, so it tastes pleasantly salty. Add the pasta and stir during the first minute so it doesn’t stick together. Keep it at a lively boil.',
+      '**When is it done?** Start tasting 2 minutes before the time on the packet. Fish out a piece, let it cool for a second and bite it. If there’s a hard, chalky white dot in the middle, give it another minute.',
+      '**Pasta water.** Before draining, scoop out a mug of the cooking water. It’s full of starch, and a splash of it helps sauce cling to the pasta and turn glossy.',
+    ],
+    points: [
+      'No oil in the water: it just makes the sauce slide off later.',
+      'Put the colander in the sink before you lift the pot.',
+      'Don’t rinse pasta for hot dishes. The starch on the surface helps the sauce stick.',
+      'Pasta keeps cooking a little in the hot sauce, so slightly firm is perfect.',
+    ],
+    demo: [
+      { a: 'has', v: 'pot', type: 'pot', spot: 'BR', liquid: { level: 0.95, color: C.water, opacity: 0.75 }, heat: 1 },
+      { a: 'boil', v: 'pot' },
+      { a: 'pasta', v: 'pot' },
+      { a: 'bite', v: 'pot' },
+      { a: 'scoop', v: 'pot' },
+      { a: 'drain', v: 'pot' },
+    ],
+  },
+  {
+    id: 'seasoning',
+    tag: 'Seasoning',
+    title: 'Tasting and seasoning',
+    short: 'How to taste like a cook, and what to add when something’s missing.',
+    body: [
+      'A recipe is a starting point. Tomatoes, onions and stock cubes all vary, so the only way to know if food is right is to taste it, ideally several times as it cooks, and to ask “what’s missing?”.',
+      '**The building blocks of flavour:**',
+      '**Salt** enhances existing flavours; under-seasoned food tastes bland even with lots of flavourful ingredients.',
+      '**Acidity** (tomatoes, lemon, vinegar) brings brightness and balances richness, sweetness and fat.',
+      '**Sweetness** balances acidity and bitterness, and can come from slowly cooked onions, carrots and peppers rather than sugar.',
+      '**Fat** adds richness, carries flavour and improves texture.',
+      '**Umami** is deep savouriness (mushrooms, browned meat, Parmesan, tomatoes, soy sauce).',
+      '**Aroma**: herbs, spices and garlic make up much of what we experience as flavour. Dried herbs benefit from cooking in; delicate fresh herbs go in near the end.',
+      '**Balance:** salt, sweetness, acidity, bitterness, richness and savouriness should complement each other. If a dish disappoints, it often just needs salt, acidity or more cooking time rather than more herbs or spices.',
+    ],
+    points: [
+      'Use a clean spoon each time you taste.',
+      'Add a little, stir, taste again. It’s easier to add than to take away.',
+      'Flat and boring? Usually salt. Heavy and dull? Usually a squeeze of lemon.',
+      'Season at the end of long cooking, because [[reducing]] concentrates salt.',
+    ],
+    demo: [
+      { a: 'has', v: 'pan', type: 'casserole', items: ['onion', 'carrot', 'mushroom', { item: 'mince', n: 70 }], n: 22, liquid: { level: 0.5, color: C.sauce }, tint: { mince: C.minceBrown }, heat: 0.3 },
+      { a: 'taste', v: 'pan', text: 'Taste: what’s missing?' },
+      { a: 'sprinkle', v: 'pan', what: 'salt', text: 'A little salt' },
+      { a: 'stir', v: 'pan', dur: 2 },
+      { a: 'taste', v: 'pan', text: 'Taste again' },
+    ],
+  },
+  {
+    id: 'heat',
+    tag: 'Heat control',
+    title: 'Heat and moisture',
+    short: 'Which heat to use when, and why wet food won’t brown.',
+    body: [
+      '**Medium-high** is for [[browning]] and for driving off moisture quickly. **Medium-low** is for softening vegetables without colouring or burning them. **Low** is for slow [[simmering]].',
+      'Every hob is different: “medium” on one is fierce on another. Learn to use your eyes and ears instead of the number on the dial. Lots of sizzle and spitting means hot; gentle bubbling means low.',
+      '**Moisture matters.** Mushrooms and courgettes hold lots of water. Let it evaporate first, otherwise the sauce goes watery and food can’t brown. Crowded pans trap steam, so give food room.',
+      '**Building layers.** Cooking ingredients in stages lets each develop flavour under the right conditions: brown the meat hot, soften the veg gently, then simmer it all slowly. **Patience** matters: browning, softening and simmering can’t be rushed without losing flavour.',
+    ],
+    points: [
+      'Pans take a minute or two to heat up and to cool down. Adjust early, not in a panic.',
+      'If something is catching, take the pan off the heat for a moment while you turn it down.',
+      'Garlic burns fast, so it usually goes in late and on lower heat.',
+    ],
+    demo: [
+      { a: 'has', v: 'pan', type: 'casserole', items: ['onion', 'carrot', 'celery'], n: 40, tint: { onion: '#EBD9A0' } },
+      { a: 'add', v: 'pan', items: ['mushroom', 'courgette'], n: 50, text: 'Watery veg in' },
+      { a: 'cook', v: 'pan', heat: 0.65, steam: 14, steamStrength: 0.7, dur: 6, tints: { mushroom: ['#8B6B4E', 0, 0.8] }, text: 'Medium heat: let the water steam away' },
+    ],
+  },
+];
+
+export const techniqueById = Object.fromEntries(TECHNIQUES.map((t) => [t.id, t]));
