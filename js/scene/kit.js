@@ -2,6 +2,7 @@
 import * as THREE from '../vendor/three.js';
 import { mat, COLORS } from './props.js';
 import { clamp, lerp, TAU, rng, ease } from './anim.js';
+import { roundedCube, lumpy, paint, sauceTex } from './looks.js';
 
 const _m = new THREE.Matrix4();
 const _q = new THREE.Quaternion();
@@ -10,46 +11,93 @@ const _v = new THREE.Vector3();
 const _s = new THREE.Vector3();
 const _c = new THREE.Color();
 
-/** What each ingredient looks like once it is chopped. */
+/** What each ingredient looks like once it is chopped. shape picks the piece model below. */
 export const ITEMS = {
-  onion: { color: COLORS.onion, size: 0.13 },
+  onion: { color: COLORS.onion, size: 0.15, shape: 'petal' },
+  redonion: { color: '#FFFFFF', size: 0.3, shape: 'petalRed' },
   carrot: { color: COLORS.carrot, size: 0.12 },
-  celery: { color: COLORS.celery, size: 0.12 },
-  mushroom: { color: COLORS.mushroom, size: 0.15 },
-  courgette: { color: COLORS.courgette, size: 0.15 },
-  pepper: { color: COLORS.pepper, size: 0.14 },
+  celery: { color: '#FFFFFF', size: 0.15, shape: 'crescent' },
+  mushroom: { color: '#FFFFFF', size: 0.26, shape: 'mslice' },
+  courgette: { color: '#FFFFFF', size: 0.2, shape: 'halfmoon' },
+  pepper: { color: COLORS.pepper, size: 0.17, shape: 'petal' },
   garlic: { color: COLORS.garlic, size: 0.07 },
-  mince: { color: COLORS.minceRaw, size: 0.2, shape: 'blob' },
-  browned: { color: COLORS.minceBrown, size: 0.2, shape: 'blob' },
-  herbs: { color: COLORS.herb, size: 0.04 },
+  mince: { color: COLORS.minceRaw, size: 0.2, shape: 'mince' },
+  browned: { color: COLORS.minceBrown, size: 0.2, shape: 'mince' },
+  herbs: { color: COLORS.herb, size: 0.05, shape: 'leaf' },
   chicken: { color: COLORS.chicken, size: 0.8, shape: 'thigh' },
-  potato: { color: '#EBD9A6', size: 0.34 },
-  rice: { color: COLORS.rice, size: 0.12, shape: 'grain' },
-  peas: { color: '#7DB04B', size: 0.1, shape: 'blob' },
+  potato: { color: '#EBD9A6', size: 0.34, shape: 'chunk' },
+  rice: { color: COLORS.rice, size: 0.1, shape: 'grain' },
+  peas: { color: '#6FA83F', size: 0.1, shape: 'pea' },
   egg: { color: COLORS.eggCooked, size: 0.16, shape: 'blob' },
-  springonion: { color: '#8DBE5A', size: 0.08 },
-  springwhite: { color: '#EDEFD8', size: 0.08 },
-  lentil: { color: COLORS.lentil, size: 0.07, shape: 'blob' },
+  springonion: { color: '#FFFFFF', size: 0.09, shape: 'ringGreen' },
+  springwhite: { color: '#FFFFFF', size: 0.09, shape: 'ringWhite' },
+  lentil: { color: COLORS.lentil, size: 0.07, shape: 'lentil' },
   spinach: { color: '#3F7A35', size: 0.22, shape: 'leaf' },
-  tomato: { color: COLORS.tomato, size: 0.16 },
-  beans: { color: '#8A3B2B', size: 0.12, shape: 'blob' },
-  cheese: { color: COLORS.parmesan, size: 0.06 },
+  tomato: { color: COLORS.tomato, size: 0.16, shape: 'chunk' },
+  beans: { color: '#8A3B2B', size: 0.12, shape: 'bean' },
+  cheese: { color: COLORS.parmesan, size: 0.07, shape: 'shred' },
   ham: { color: '#E59A9A', size: 0.14 },
-  sweetcorn: { color: '#F2CC3A', size: 0.08, shape: 'blob' },
-  redonion: { color: '#C98AA8', size: 0.3 },
+  sweetcorn: { color: '#F2CC3A', size: 0.08, shape: 'pea' },
   ginger: { color: '#EED9A4', size: 0.06 },
   spices: { color: '#D9A441', size: 0.05 },
 };
 
+// Piece models, each about 1 unit across. Some carry their own two-tone colouring
+// (red onion's purple edge, courgette's green skin), with the item colour as white.
+function arcShape(a0, a1, r0, r1) {
+  const s = new THREE.Shape();
+  s.absarc(0, 0, r1, a0, a1, false);
+  s.absarc(0, 0, r0, a1, a0, true);
+  return s;
+}
+function centred(geo, scale = 1) {
+  geo.computeBoundingBox();
+  const b = geo.boundingBox, c = new THREE.Vector3();
+  b.getCenter(c);
+  geo.translate(-c.x, -c.y, -c.z);
+  const s = new THREE.Vector3(); b.getSize(s);
+  const k = scale / Math.max(s.x, s.y, s.z);
+  geo.scale(k, k, k);
+  return geo;
+}
+const PIECES = {
+  cube: () => roundedCube(0.2),
+  chunk: () => lumpy(roundedCube(0.26, 3), 0.08, 3, 2),
+  blob: () => lumpy(new THREE.IcosahedronGeometry(0.55, 2), 0.22, 4, 1),
+  mince: () => lumpy(new THREE.IcosahedronGeometry(0.55, 2), 0.38, 5, 3),
+  pea: () => new THREE.SphereGeometry(0.5, 10, 8),
+  lentil: () => { const g = new THREE.SphereGeometry(0.5, 10, 6); g.scale(1, 0.45, 1); return g; },
+  bean: () => { const g = new THREE.CapsuleGeometry(0.3, 0.45, 3, 8); g.rotateZ(Math.PI / 2); return g; },
+  grain: () => { const g = new THREE.CapsuleGeometry(0.24, 0.85, 3, 6); g.rotateZ(Math.PI / 2); g.scale(1, 0.85, 1); return g; },
+  thigh: () => { const g = lumpy(new THREE.SphereGeometry(0.6, 18, 12), 0.12, 3, 5); g.scale(1.3, 0.55, 1); return g; },
+  leaf: () => { const g = new THREE.CircleGeometry(0.6, 9); g.scale(0.55, 1, 1); g.rotateX(-Math.PI / 2); return g; },
+  shred: () => { const g = new THREE.BoxGeometry(0.25, 0.18, 1.2); return g; },
+  // a curved piece of onion layer (or pepper wall)
+  petal: () => { const g = new THREE.ExtrudeGeometry(arcShape(-0.55, 0.55, 0.78, 1.0), { depth: 0.85, bevelEnabled: false, curveSegments: 6 }); g.rotateX(Math.PI / 2); return centred(g); },
+  petalRed: () => { const g = new THREE.ExtrudeGeometry(arcShape(-0.55, 0.55, 0.8, 1.0), { depth: 0.85, bevelEnabled: false, curveSegments: 6 }); paint(g, (v) => (Math.hypot(v.x, v.y) > 0.97 ? '#7B2550' : Math.hypot(v.x, v.y) > 0.92 ? '#B0507E' : '#F4E3EC')); g.rotateX(Math.PI / 2); return centred(g); },
+  // a slice of celery stalk: a "C" with a darker outer skin
+  crescent: () => { const g = new THREE.ExtrudeGeometry(arcShape(0.25, Math.PI - 0.25, 0.5, 1.0), { depth: 0.55, bevelEnabled: false, curveSegments: 8 }); paint(g, (v) => (Math.hypot(v.x, v.y) > 0.92 ? '#8DB352' : '#D6E8A8')); g.rotateX(Math.PI / 2); return centred(g); },
+  // half a slice of courgette: pale flesh, dark green skin, a few seeds
+  halfmoon: () => { const g = new THREE.CylinderGeometry(0.5, 0.5, 0.28, 16, 1, false, 0, Math.PI); paint(g, (v) => (Math.hypot(v.x, v.z) > 0.46 ? '#3E6B2A' : Math.hypot(v.x, v.z) < 0.22 ? '#E4E7B8' : '#EEF0CC')); return g; },
+  // a slice of mushroom: the classic umbrella profile
+  mslice: () => {
+    const s = new THREE.Shape();
+    s.moveTo(-0.5, 0.1); s.quadraticCurveTo(-0.5, 0.55, 0, 0.58); s.quadraticCurveTo(0.5, 0.55, 0.5, 0.1);
+    s.lineTo(0.16, 0.12); s.lineTo(0.18, -0.42); s.lineTo(-0.18, -0.42); s.lineTo(-0.16, 0.12); s.lineTo(-0.5, 0.1);
+    const g = new THREE.ExtrudeGeometry(s, { depth: 0.12, bevelEnabled: false, curveSegments: 6 });
+    paint(g, (v) => (v.y > 0.45 ? '#8C6243' : v.y > 0.12 ? '#E8D9C0' : '#F2E8D6'));
+    g.rotateX(-Math.PI / 2);
+    return centred(g);
+  },
+  // spring onion rings
+  ringGreen: () => { const g = new THREE.TorusGeometry(0.4, 0.12, 6, 14); g.rotateX(Math.PI / 2); g.scale(1, 2.2, 1); paint(g, () => '#5F9E3A'); return g; },
+  ringWhite: () => { const g = new THREE.TorusGeometry(0.4, 0.14, 6, 14); g.rotateX(Math.PI / 2); g.scale(1, 2.2, 1); paint(g, () => '#F1F2DE'); return g; },
+};
+const ROUGH = { pea: 0.35, petal: 0.45, petalRed: 0.45, mince: 0.8, blob: 0.7, grain: 0.55, halfmoon: 0.5, thigh: 0.55, lentil: 0.5, bean: 0.4 };
+
 const geoms = {};
 function geom(shape) {
-  if (!geoms[shape]) {
-    if (shape === 'blob') geoms[shape] = new THREE.IcosahedronGeometry(0.6, 0);
-    else if (shape === 'grain') { geoms[shape] = new THREE.CapsuleGeometry(0.3, 0.9, 2, 6); geoms[shape].rotateZ(Math.PI / 2); }
-    else if (shape === 'thigh') { geoms[shape] = new THREE.SphereGeometry(0.6, 14, 10); geoms[shape].scale(1.3, 0.55, 1); }
-    else if (shape === 'leaf') { geoms[shape] = new THREE.CircleGeometry(0.6, 7); geoms[shape].rotateX(-Math.PI / 2); }
-    else geoms[shape] = new THREE.BoxGeometry(1, 1, 1);
-  }
+  if (!geoms[shape]) geoms[shape] = (PIECES[shape] || PIECES.cube)();
   return geoms[shape];
 }
 
@@ -72,7 +120,8 @@ export class Contents {
     const liqGeo = this.ud.rect
       ? new THREE.BoxGeometry(this.ud.rect[0], 0.02, this.ud.rect[1])
       : new THREE.CylinderGeometry(r * 1.02, r * 1.02, 0.02, 40);
-    this.liqMesh = new THREE.Mesh(liqGeo, new THREE.MeshStandardMaterial({ color: COLORS.sauce, roughness: 0.35, transparent: true }));
+    this.liqMesh = new THREE.Mesh(liqGeo, new THREE.MeshStandardMaterial({ color: COLORS.sauce, roughness: 0.28, transparent: true }));
+    this.liqTex = sauceTex();
     this.liqMesh.visible = false;
     this.liqMesh.receiveShadow = true;
     vessel.add(this.liqMesh);
@@ -91,7 +140,8 @@ export class Contents {
 
   mesh(shape) {
     if (!this.meshes[shape]) {
-      const m = new THREE.InstancedMesh(geom(shape), new THREE.MeshStandardMaterial({ roughness: 0.6 }), 700);
+      const g = geom(shape);
+      const m = new THREE.InstancedMesh(g, new THREE.MeshStandardMaterial({ roughness: ROUGH[shape] ?? 0.6, vertexColors: !!g.attributes.color }), 700);
       m.count = 0;
       m.castShadow = true;
       m.receiveShadow = true;
@@ -127,7 +177,7 @@ export class Contents {
         r: Math.hypot(px, pz), a: Math.atan2(pz, px), size,
         h: rand(), // stacking height jitter
         rot: [rand() * TAU, rand() * TAU, rand() * TAU],
-        base: new THREE.Color(opts.color || def.color),
+        base: new THREE.Color(opts.color || def.color).offsetHSL((rand() - 0.5) * 0.02, 0, (rand() - 0.5) * 0.07),
         tint: null, tintAmt: 0,
         tag: opts.tag || opts.item,
         shape,
@@ -135,7 +185,7 @@ export class Contents {
         t0: (opts.t0 ?? 0) + (i / n) * (opts.dur ?? 0.6),
         fall: 0.45,
         alive: true,
-        flat: shape === 'leaf',
+        flat: ['leaf', 'lentil', 'halfmoon', 'mslice', 'crescent', 'ringGreen', 'ringWhite'].includes(shape),
       });
     }
   }
@@ -212,7 +262,7 @@ export class Contents {
       m.setColorAt(i, _c);
       _e.set(p.flat ? 0 : p.rot[0], p.rot[1] + a, p.flat ? 0 : p.rot[2]);
       _q.setFromEuler(_e);
-      _s.set(p.size * sc, p.size * sc * (p.shape === 'blob' ? 0.8 : 1), p.size * sc);
+      _s.set(p.size * sc, p.size * sc * (p.shape === 'blob' || p.shape === 'mince' ? 0.8 : 1), p.size * sc);
       _m.compose(_v.set(x, y, z), _q, _s);
       m.setMatrixAt(i, _m);
     }
@@ -227,7 +277,15 @@ export class Contents {
     if (this.liqMesh.visible) {
       this.liqMesh.position.y = ud.floor + level;
       this.liqMesh.material.color.copy(this.liquid.color);
-      this.liqMesh.material.opacity = this.liquid.opacity;
+      // a thin film (oil, butter) is mostly see-through with a bright sheen; thicker liquids show their colour
+      const film = this.liquid.opacity < 0.45 && level < 0.05;
+      this.liqMesh.material.opacity = film ? this.liquid.opacity * 0.45 : this.liquid.opacity;
+      this.liqMesh.material.roughness = film ? 0.08 : 0.28;
+      // thick liquids (sauce, dal) get a glossy mottled surface that turns as you stir; thin ones stay clear
+      const hsl = this.liquid.color.getHSL({});
+      const thick = this.liquid.opacity > 0.85 && hsl.h < 0.11 && hsl.s > 0.35 && hsl.l < 0.62;
+      if (thick !== !!this.liqMesh.material.map) { this.liqMesh.material.map = thick ? this.liqTex : null; this.liqMesh.material.needsUpdate = true; }
+      this.liqMesh.rotation.y = ud.rect ? 0 : -this.angle * 0.8;
       const s = ud.rect ? 1 : (ud.type === 'frypan' ? 0.92 + level * 0.25 : 1);
       this.liqMesh.scale.set(s, 1, s);
     }

@@ -8,6 +8,7 @@ import {
 } from './props.js';
 import { ITEMS, Contents } from './kit.js';
 import { clamp, lerp, kf, seg, bump, ease, rng, TAU } from './anim.js';
+import { lumpy, sauceTex } from './looks.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 const HS = 0.85; // hand scale
@@ -111,9 +112,24 @@ function makeNest(r = 0.9, n = 16, color = COLORS.pasta, seed = 4) {
 }
 
 function sauceBlob(r = 0.6, color = COLORS.sauce) {
-  const m = new THREE.Mesh(new THREE.SphereGeometry(r, 20, 10, 0, TAU, 0, Math.PI / 2), mat(color, { roughness: 0.45 }));
+  // a lumpy, glossy mound of ragù with flecks of mince, carrot and herb in it
+  const geo = lumpy(new THREE.SphereGeometry(r, 28, 12, 0, TAU, 0, Math.PI / 2), 0.07, 6 / r, 4);
+  const m = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color, map: sauceTex(), roughness: 0.3 }));
   m.scale.y = 0.35;
   m.castShadow = true;
+  const rand = rng(17);
+  const bits = [[COLORS.minceBrown, 45, 0.05], ['#7A4027', 20, 0.035], ['#E07A2E', 8, 0.035], [COLORS.herb, 6, 0.025]];
+  for (const [c, n, sz] of bits) {
+    for (let i = 0; i < n; i++) {
+      const a = rand() * TAU, d = Math.sqrt(rand()) * r * 0.85;
+      const b = new THREE.Mesh(new THREE.IcosahedronGeometry(sz * (0.7 + rand() * 0.6), 1), mat(c, { roughness: 0.6 }));
+      // sit on the dome surface (remember the parent is squashed in y)
+      const h = Math.sqrt(Math.max(0, r * r - d * d));
+      b.position.set(Math.cos(a) * d, h, Math.sin(a) * d);
+      b.scale.y = 1.8;
+      m.add(b);
+    }
+  }
   return m;
 }
 
@@ -240,7 +256,7 @@ ACTIONS.dice = {
       // add pieces as each cut finishes
       while (cutsDone < Math.min(cuts, ci) && p < 0.95) {
         const x = lerp(right - 0.1, left, (cutsDone + 1) / cuts) + 0.18;
-        pile.add({ item, n: o.fine ? 5 : o.chunky ? 3 : 8, at: [x - 0.0, vz + 0.0], clump: 0.55, t0: T0 + t, dur: 0.1, color: whole.color, size: o.chunky ? 0.32 : def.size });
+        pile.add({ item, n: o.fine ? 5 : o.chunky ? 3 : 8, at: [x - 0.0, vz + 0.0], clump: 0.55, t0: T0 + t, dur: 0.1, size: o.chunky ? 0.32 : def.size });
         cutsDone++;
       }
       pile.update(T0 + t + 5, 0);

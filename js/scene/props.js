@@ -1,13 +1,17 @@
 // Simple, stylised 3D props built from basic shapes. 1 world unit = roughly 10 cm.
 import * as THREE from '../vendor/three.js';
 import { COLORS } from '../data/colors.js';
+import { woodTex, skinTex, cutFaceTex, lumpy, mottleTex, roomEnv } from './looks.js';
 
 const matCache = new Map();
 /** Shared matte material by colour (and options). */
 export function mat(color, opts = {}) {
   const key = color + JSON.stringify(opts);
   if (!matCache.has(key)) {
-    matCache.set(key, new THREE.MeshStandardMaterial({ color, roughness: 0.75, metalness: 0, ...opts }));
+    const m = new THREE.MeshStandardMaterial({ color, roughness: 0.75, metalness: 0, ...opts });
+    // shiny metal needs something to reflect, or it looks flat and grey
+    if (m.metalness > 0.2) { m.envMap = roomEnv(); m.envMapIntensity = 0.9; }
+    matCache.set(key, m);
   }
   return matCache.get(key);
 }
@@ -132,55 +136,104 @@ function shadowAll(obj) {
 }
 
 export function makeKnife() {
-  // handle sits in the palm; the blade runs forward (-Z) with its edge pointing down.
+  // A chef's knife. Handle sits in the palm; the blade runs forward (-Z) with its edge pointing down.
   const g = new THREE.Group();
-  const handle = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.24, 1.0), mat(COLORS.handle, { roughness: 0.5 }));
-  handle.position.z = 0.1;
-  g.add(handle);
-  const steel = mat('#DDE2E6', { metalness: 0.55, roughness: 0.28 });
-  const blade = new THREE.Mesh(new THREE.BoxGeometry(0.035, 0.46, 2.0), steel);
-  blade.position.set(0, -0.08, -1.4);
+  const steel = mat('#D9DEE3', { metalness: 0.85, roughness: 0.22 });
+  // blade side profile, drawn in (z forward, y up) then extruded thinly
+  const s = new THREE.Shape();
+  s.moveTo(0, 0.12); // spine at the heel
+  s.lineTo(2.05, 0.1); // straight spine...
+  s.quadraticCurveTo(2.35, 0.06, 2.5, -0.06); // ...dropping to the point
+  s.quadraticCurveTo(2.2, -0.3, 1.5, -0.36); // the curved belly
+  s.lineTo(0.1, -0.38); // straight edge back to the heel
+  s.quadraticCurveTo(0, -0.38, 0, -0.3);
+  s.lineTo(0, 0.12);
+  const bladeGeo = new THREE.ExtrudeGeometry(s, { depth: 0.022, bevelEnabled: true, bevelThickness: 0.008, bevelSize: 0.008, bevelSegments: 1, curveSegments: 12 });
+  bladeGeo.translate(0, 0, -0.011);
+  const blade = new THREE.Mesh(bladeGeo, steel);
+  blade.rotation.y = Math.PI / 2; // shape x -> -z
+  blade.position.set(0, 0.03, -0.42);
   g.add(blade);
-  const tipShape = new THREE.Shape();
-  tipShape.moveTo(0, 0); tipShape.lineTo(0.46, 0); tipShape.quadraticCurveTo(0.3, 0.45, 0.0, 0.55); tipShape.lineTo(0, 0);
-  const tip = new THREE.Mesh(new THREE.ExtrudeGeometry(tipShape, { depth: 0.035, bevelEnabled: false }), steel);
-  // shape x -> down (y), shape y -> forward (-z)
-  tip.rotation.set(-Math.PI / 2, 0, -Math.PI / 2);
-  tip.position.set(-0.0175, 0.15, -2.4);
-  const tipHolder = new THREE.Group();
-  tipHolder.add(tip);
-  g.add(tipHolder);
-  const bolster = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.5, 0.08), mat('#AEB4BA', { metalness: 0.6, roughness: 0.3 }));
-  bolster.position.set(0, -0.05, -0.4);
+  // a faint bright bevel line along the edge
+  const edge = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.025, 1.45), mat('#F4F7F9', { metalness: 0.9, roughness: 0.12 }));
+  edge.position.set(0, -0.34, -1.2);
+  g.add(edge);
+  // bolster
+  const bolster = new THREE.Mesh(new THREE.CapsuleGeometry(0.075, 0.3, 4, 10), mat('#C8CDD2', { metalness: 0.8, roughness: 0.25 }));
+  bolster.position.set(0, -0.04, -0.4);
   g.add(bolster);
+  // handle: rounded, slightly fatter at the back, with three rivets
+  const hShape = new THREE.Shape();
+  hShape.moveTo(0, 0.1); hShape.lineTo(0.95, 0.13); hShape.quadraticCurveTo(1.12, 0.12, 1.12, -0.02);
+  hShape.quadraticCurveTo(1.12, -0.17, 0.95, -0.16); hShape.lineTo(0, -0.11); hShape.lineTo(0, 0.1);
+  const hGeo = new THREE.ExtrudeGeometry(hShape, { depth: 0.1, bevelEnabled: true, bevelThickness: 0.05, bevelSize: 0.04, bevelSegments: 3, curveSegments: 8 });
+  hGeo.translate(0, 0, -0.05);
+  const handle = new THREE.Mesh(hGeo, mat('#26221F', { roughness: 0.42 }));
+  handle.rotation.y = -Math.PI / 2; // shape x -> +z (back towards the wrist)
+  handle.position.set(0, 0.0, -0.38);
+  g.add(handle);
+  for (const z of [-0.05, 0.25, 0.55]) {
+    for (const x of [-0.101, 0.101]) {
+      const r = new THREE.Mesh(new THREE.CircleGeometry(0.035, 10), mat('#D8DCE0', { metalness: 0.9, roughness: 0.2 }));
+      r.rotation.y = x > 0 ? Math.PI / 2 : -Math.PI / 2;
+      r.position.set(x, 0.0, z);
+      g.add(r);
+    }
+  }
   g.userData.edge = new THREE.Vector3(0, -0.31, -1.6); // a point on the cutting edge
   return shadowAll(g);
 }
 
 export function makeSpoon() {
-  // wooden spoon: handle from grip forward, bowl at the far end
+  // wooden spoon: a long, slightly flattened handle widening into a shallow oval bowl
   const g = new THREE.Group();
-  const wood = mat(COLORS.wood, { roughness: 0.6 });
-  const h = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.09, 2.6, 10), wood);
-  h.rotation.x = Math.PI / 2;
+  const wood = new THREE.MeshStandardMaterial({ map: woodTex(), color: '#E2B07A', roughness: 0.6 });
+  const pts = [];
+  for (let i = 0; i <= 20; i++) { const t = i / 20; pts.push(new THREE.Vector2(0.055 + 0.03 * t + (t > 0.9 ? (t - 0.9) * 0.3 : 0), -1.3 + t * 2.6)); }
+  pts.unshift(new THREE.Vector2(0.001, -1.3)); pts.push(new THREE.Vector2(0.001, 1.3));
+  const hg = new THREE.LatheGeometry(pts, 12);
+  hg.scale(1, 1, 0.7);
+  const h = new THREE.Mesh(hg, wood);
+  h.rotation.x = -Math.PI / 2;
   h.position.z = -0.9;
   g.add(h);
-  const bowl = new THREE.Mesh(new THREE.SphereGeometry(0.28, 16, 10), wood);
-  bowl.scale.set(0.9, 0.3, 1.3);
-  bowl.position.z = -2.4;
+  const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.07, 0.25, 10), wood);
+  neck.rotation.x = Math.PI / 2; neck.position.z = -2.2;
+  g.add(neck);
+  const bowl = new THREE.Mesh(new THREE.SphereGeometry(0.3, 20, 12, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2), wood);
+  bowl.scale.set(0.95, 0.32, 1.35);
+  bowl.position.set(0, 0.05, -2.62);
   g.add(bowl);
-  g.userData.tip = new THREE.Vector3(0, 0, -2.45);
+  const dish = new THREE.Mesh(new THREE.CircleGeometry(0.28, 20), new THREE.MeshStandardMaterial({ map: woodTex(), color: '#C9935C', roughness: 0.7 }));
+  dish.rotation.x = -Math.PI / 2; dish.scale.set(0.95, 1.35, 1); dish.position.set(0, 0.045, -2.62);
+  g.add(dish);
+  g.userData.tip = new THREE.Vector3(0, 0, -2.7);
   return shadowAll(g);
 }
 
 export function makeSpatula() {
+  // fish-slice style spatula: rounded handle, angled neck, slotted head
   const g = new THREE.Group();
-  const h = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.08, 2.2, 10), mat(COLORS.handle));
+  const h = new THREE.Mesh(new THREE.CapsuleGeometry(0.075, 1.5, 4, 10), mat(COLORS.handle, { roughness: 0.45 }));
   h.rotation.x = Math.PI / 2;
-  h.position.z = -0.7;
+  h.position.z = -0.6;
   g.add(h);
-  const head = new THREE.Mesh(new THREE.BoxGeometry(0.75, 0.05, 0.85), mat('#30343A', { roughness: 0.5 }));
-  head.position.z = -2.2;
+  const neck = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.04, 0.5), mat('#C8CED3', { metalness: 0.7, roughness: 0.3 }));
+  neck.position.set(0, -0.02, -1.55);
+  g.add(neck);
+  const sh = new THREE.Shape();
+  sh.moveTo(-0.3, 0); sh.lineTo(0.3, 0); sh.lineTo(0.4, 0.75); sh.quadraticCurveTo(0.4, 0.85, 0.3, 0.85); sh.lineTo(-0.3, 0.85); sh.quadraticCurveTo(-0.4, 0.85, -0.4, 0.75); sh.lineTo(-0.3, 0);
+  for (let i = 0; i < 3; i++) {
+    const x = -0.18 + i * 0.18, hole = new THREE.Shape();
+    hole.moveTo(x - 0.03, 0.15); hole.lineTo(x + 0.03, 0.15); hole.lineTo(x + 0.03, 0.7); hole.lineTo(x - 0.03, 0.7); hole.lineTo(x - 0.03, 0.15);
+    sh.holes.push(hole);
+  }
+  const hg = new THREE.ExtrudeGeometry(sh, { depth: 0.035, bevelEnabled: false });
+  hg.rotateX(Math.PI / 2);
+  const head = new THREE.Mesh(hg, mat('#2E3236', { roughness: 0.45 }));
+  head.position.set(0, -0.02, -1.75);
+  head.rotation.y = Math.PI;
+  head.position.z = -1.78;
   g.add(head);
   return shadowAll(g);
 }
@@ -267,17 +320,32 @@ export function makeLadle() {
 // ---------- Kitchen furniture ----------
 
 export function makeBoard(w = 4.0, d = 2.8) {
+  // end-grain-free wooden board with rounded corners, soft grain and a juice groove
   const g = new THREE.Group();
-  const top = new THREE.Mesh(new THREE.BoxGeometry(w, 0.18, d), mat(COLORS.board, { roughness: 0.85 }));
-  top.position.y = 0.09;
+  const r = 0.22;
+  const sh = new THREE.Shape();
+  sh.moveTo(-w / 2 + r, -d / 2); sh.lineTo(w / 2 - r, -d / 2); sh.quadraticCurveTo(w / 2, -d / 2, w / 2, -d / 2 + r);
+  sh.lineTo(w / 2, d / 2 - r); sh.quadraticCurveTo(w / 2, d / 2, w / 2 - r, d / 2); sh.lineTo(-w / 2 + r, d / 2);
+  sh.quadraticCurveTo(-w / 2, d / 2, -w / 2, d / 2 - r); sh.lineTo(-w / 2, -d / 2 + r); sh.quadraticCurveTo(-w / 2, -d / 2, -w / 2 + r, -d / 2);
+  const geo = new THREE.ExtrudeGeometry(sh, { depth: 0.12, bevelEnabled: true, bevelThickness: 0.03, bevelSize: 0.03, bevelSegments: 2, curveSegments: 6 });
+  geo.rotateX(-Math.PI / 2);
+  // top-down UVs so the grain runs along the board
+  const p = geo.attributes.position, uv = geo.attributes.uv;
+  for (let i = 0; i < p.count; i++) uv.setXY(i, p.getX(i) / w + 0.5, p.getZ(i) / d + 0.5);
+  const tex = woodTex();
+  const top = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ map: tex, roughness: 0.78 }));
+  top.position.y = 0.03;
   top.receiveShadow = true; top.castShadow = true;
   g.add(top);
-  // grain lines
-  for (let i = 0; i < 7; i++) {
-    const line = new THREE.Mesh(new THREE.BoxGeometry(w * (0.5 + ((i * 37) % 40) / 100), 0.002, 0.02), mat(COLORS.boardEdge));
-    line.position.set(((i * 53) % 10) / 10 - 0.5, 0.181, -d / 2 + 0.3 + i * (d - 0.6) / 6);
-    g.add(line);
-  }
+  // juice groove: a thin darker rounded rectangle just inside the edge
+  const gw = w - 0.45, gd = d - 0.45, gr = 0.3;
+  const outer = new THREE.Shape(), inner = new THREE.Shape();
+  const rr = (P, W, D, R) => { P.moveTo(-W / 2 + R, -D / 2); P.lineTo(W / 2 - R, -D / 2); P.quadraticCurveTo(W / 2, -D / 2, W / 2, -D / 2 + R); P.lineTo(W / 2, D / 2 - R); P.quadraticCurveTo(W / 2, D / 2, W / 2 - R, D / 2); P.lineTo(-W / 2 + R, D / 2); P.quadraticCurveTo(-W / 2, D / 2, -W / 2, D / 2 - R); P.lineTo(-W / 2, -D / 2 + R); P.quadraticCurveTo(-W / 2, -D / 2, -W / 2 + R, -D / 2); };
+  rr(outer, gw, gd, gr); rr(inner, gw - 0.07, gd - 0.07, gr - 0.035);
+  outer.holes.push(inner);
+  const groove = new THREE.Mesh(new THREE.ExtrudeGeometry(outer, { depth: 0.002, bevelEnabled: false, curveSegments: 6 }), mat('#B4875A', { roughness: 0.9 }));
+  groove.rotation.x = -Math.PI / 2; groove.position.y = 0.184;
+  g.add(groove);
   g.userData.top = 0.18;
   return g;
 }
@@ -313,7 +381,9 @@ export function makeVessel(type) {
     floor = 0.09;
     rim = spec.h;
     if (type === 'frypan' || type === 'saucepan') {
-      const handle = add(new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.14, 2.2), mat(COLORS.handle, { roughness: 0.5 })));
+      const hg = new THREE.CapsuleGeometry(0.1, 2.0, 4, 12);
+      hg.rotateX(Math.PI / 2); hg.scale(1.3, 0.85, 1);
+      const handle = add(new THREE.Mesh(hg, mat(COLORS.handle, { roughness: 0.45 })));
       handle.position.set(0, spec.h * 0.75, spec.r + 1.05);
       handle.rotation.x = -0.12;
       g.userData.handle = handle;
@@ -393,84 +463,178 @@ export function makeLid(r = 1.5) {
 // ---------- Whole ingredients ----------
 
 export function makeWhole(item) {
+  // Each lies along X with the end that gets cut first on the right (+X).
   const g = new THREE.Group();
-  const add = (geo, color, opts) => { const m = new THREE.Mesh(geo, mat(color, opts)); m.castShadow = true; m.receiveShadow = true; g.add(m); return m; };
+  const add = (geo, m, opts) => { const mesh = new THREE.Mesh(geo, m.isMaterial ? m : mat(m, opts)); mesh.castShadow = true; mesh.receiveShadow = true; g.add(mesh); return mesh; };
+  const tex = (map, opts = {}) => new THREE.MeshStandardMaterial({ map, roughness: 0.6, ...opts });
   switch (item) {
-    case 'onion': {
-      const half = add(new THREE.SphereGeometry(0.6, 20, 12, 0, Math.PI * 2, 0, Math.PI / 2), COLORS.onionSkin, { roughness: 0.6 });
-      half.scale.set(1.1, 0.95, 0.9);
-      return { group: g, color: COLORS.onion, w: 1.3 };
-    }
+    case 'onion':
     case 'redonion': {
-      const half = add(new THREE.SphereGeometry(0.6, 20, 12, 0, Math.PI * 2, 0, Math.PI / 2), '#7A2F4E', { roughness: 0.6 });
-      half.scale.set(1.1, 0.95, 0.9);
-      return { group: g, color: '#C98AA8', w: 1.3 };
+      // half an onion, cut side down, papery skin with root-to-tip stripes; rings on the cut end
+      const red = item === 'redonion';
+      const skin = red ? skinTex('red', '#7E2B50', '#4F1430', '#B4628A') : skinTex('brown', '#C98E4A', '#8A5524', '#EBC48A');
+      const dg = new THREE.SphereGeometry(0.62, 28, 16, 0, Math.PI);
+      dg.rotateZ(Math.PI / 2); // poles (root and tip) now at the ends, so the stripes run lengthways
+      dg.rotateX(-Math.PI / 2); // keep the top half: cut side down on the board
+      const dome = add(dg, tex(skin, { roughness: 0.55 }));
+      dome.scale.set(1.1, 0.95, 0.92);
+      // root tuft on the left, dry tip on the right
+      const root = add(new THREE.CylinderGeometry(0.1, 0.13, 0.08, 10), red ? '#5A2A36' : '#8A6A44');
+      root.rotation.z = Math.PI / 2; root.position.set(-0.68, 0.12, 0);
+      const ringMap = cutFaceTex('rings', red ? '#7B2550' : '#D8B88A', red ? '#F2DDE8' : '#F6EED6');
+      const cut = add(new THREE.CircleGeometry(0.6, 28, -Math.PI / 2, Math.PI), tex(ringMap, { roughness: 0.35 }));
+      cut.rotation.y = Math.PI / 2; cut.scale.set(0.92, 0.95, 1); cut.position.set(0.66, 0.0, 0);
+      return { group: g, color: red ? '#E9C6D7' : COLORS.onion, w: 1.35 };
     }
     case 'springonion': {
-      const w = add(new THREE.CylinderGeometry(0.08, 0.08, 0.7, 8), '#F1F0E0');
-      w.rotation.z = Math.PI / 2; w.position.set(0.75, 0.08, 0);
-      const gr = add(new THREE.CylinderGeometry(0.075, 0.06, 1.5, 8), '#6FA544');
-      gr.rotation.z = Math.PI / 2; gr.position.set(-0.35, 0.08, 0);
-      return { group: g, color: '#8DBE5A', w: 2.2 };
+      for (let i = 0; i < 3; i++) {
+        const o = new THREE.Group();
+        const w = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.085, 0.75, 10), mat('#F3F2E2', { roughness: 0.4 }));
+        w.rotation.z = Math.PI / 2; w.position.set(0.8, 0, 0);
+        const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.1, 10, 8), mat('#F6F5E8', { roughness: 0.4 }));
+        bulb.position.set(1.18, 0, 0); bulb.scale.set(1.2, 1, 1);
+        const roots = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.09, 0.14, 8), mat('#E2DCC4'));
+        roots.rotation.z = Math.PI / 2; roots.position.set(1.32, 0, 0);
+        const gr = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.04, 1.6, 10), mat('#5E9E38', { roughness: 0.5 }));
+        gr.rotation.z = Math.PI / 2; gr.position.set(-0.4, 0, 0);
+        const fade = new THREE.Mesh(new THREE.CylinderGeometry(0.078, 0.075, 0.2, 10), mat('#B5D28A', { roughness: 0.5 }));
+        fade.rotation.z = Math.PI / 2; fade.position.set(0.37, 0, 0);
+        o.add(w, bulb, roots, gr, fade);
+        o.position.set(0, 0.08, (i - 1) * 0.17); o.rotation.y = (i - 1) * 0.04;
+        shadowAll(o); g.add(o);
+      }
+      return { group: g, color: '#8DBE5A', w: 2.4 };
     }
     case 'ginger': {
-      for (let i = 0; i < 3; i++) {
-        const k = add(new THREE.SphereGeometry(0.2, 10, 8), '#D8B07A');
-        k.scale.set(1.5, 0.8, 1); k.position.set(-0.3 + i * 0.3, 0.15, (i % 2) * 0.15 - 0.05);
+      const m = tex(mottleTex('ginger', { base: '#D9B27C', spots: ['rgba(120,80,40,0.25)', 'rgba(250,230,190,0.4)'], n: 500, size: [1, 4] }));
+      for (let i = 0; i < 4; i++) {
+        const k = add(lumpy(new THREE.SphereGeometry(0.2, 14, 10), 0.15, 5, i), m);
+        k.scale.set(1.6, 0.8, 1); k.position.set(-0.35 + i * 0.25, 0.15, (i % 2) * 0.2 - 0.1); k.rotation.y = i * 0.6;
       }
       return { group: g, color: '#EED9A4', w: 1.0 };
     }
     case 'carrot': {
-      const c = add(new THREE.CylinderGeometry(0.22, 0.1, 2.0, 14), COLORS.carrot);
-      c.rotation.z = Math.PI / 2; c.position.y = 0.2;
+      // tapered, with faint growth rings along its length and a green stalk stub on the fat end
+      const pts = [];
+      for (let i = 0; i <= 24; i++) {
+        const t = i / 24;
+        const r = (0.05 + 0.19 * Math.pow(1 - t, 0.8)) * (1 + 0.04 * Math.sin(t * 60));
+        pts.push(new THREE.Vector2(r, t * 2.0 - 1.0));
+      }
+      pts.push(new THREE.Vector2(0.001, 1.0));
+      pts.unshift(new THREE.Vector2(0.001, -1.0));
+      const geo = new THREE.LatheGeometry(pts, 18);
+      const c = add(geo, mat(COLORS.carrot, { roughness: 0.5 }));
+      c.rotation.z = -Math.PI / 2; c.position.y = 0.2; // fat end on the left, tip on the right
+      for (let i = 0; i < 4; i++) {
+        const st = add(new THREE.CylinderGeometry(0.025, 0.035, 0.35, 6), '#4E8A2E');
+        st.rotation.z = Math.PI / 2 + (i - 1.5) * 0.25; st.rotation.y = (i - 1.5) * 0.3;
+        st.position.set(-1.12, 0.22, (i - 1.5) * 0.04);
+      }
       return { group: g, color: COLORS.carrot, w: 2.0 };
     }
     case 'celery': {
-      const c = add(new THREE.CylinderGeometry(0.16, 0.16, 2.2, 10, 1, false, 0, Math.PI * 1.3), COLORS.celery, { side: THREE.DoubleSide });
-      c.rotation.z = Math.PI / 2; c.position.y = 0.1;
+      // a curved stalk: a "U" cross-section with ridges, leaves at the top end
+      const sh = new THREE.Shape();
+      sh.absarc(0, 0, 0.2, Math.PI + 0.25, -0.25, false);
+      sh.absarc(0, 0, 0.13, -0.3, Math.PI + 0.3, true);
+      const geo = new THREE.ExtrudeGeometry(sh, { depth: 2.1, bevelEnabled: false, curveSegments: 10 });
+      geo.translate(0, 0, -1.05);
+      const stalk = add(geo, mat(COLORS.celery, { roughness: 0.45 }));
+      stalk.rotation.set(Math.PI, Math.PI / 2, 0); // hollow side down, along X
+      stalk.position.y = 0.2;
+      for (let i = 0; i < 5; i++) {
+        const rib = add(new THREE.CylinderGeometry(0.015, 0.015, 2.1, 5), '#93B85A');
+        rib.rotation.z = Math.PI / 2; const a = 0.5 + i * 0.5;
+        rib.position.set(0, 0.2 + Math.sin(a) * 0.195, Math.cos(a) * 0.195);
+      }
+      for (let i = 0; i < 5; i++) {
+        const lf = add(new THREE.CircleGeometry(0.2, 7), mat('#6E9E3C', { side: THREE.DoubleSide }));
+        lf.rotation.x = -Math.PI / 2; lf.scale.set(1.2, 0.8, 1);
+        lf.position.set(-1.2 - (i % 2) * 0.2, 0.3, (i - 2) * 0.13);
+      }
       return { group: g, color: COLORS.celery, w: 2.2 };
     }
     case 'courgette': {
-      const c = add(new THREE.CapsuleGeometry(0.28, 1.6, 6, 14), COLORS.courgetteSkin);
-      c.rotation.z = Math.PI / 2; c.position.y = 0.28;
+      const skin = skinTex('courgette', '#3C6A2A', '#2C5220', '#7FA35A');
+      const geo = new THREE.CapsuleGeometry(0.28, 1.6, 6, 18);
+      geo.rotateZ(Math.PI / 2);
+      const c = add(geo, tex(skin, { roughness: 0.35 }));
+      c.position.y = 0.28;
+      const stem = add(new THREE.CylinderGeometry(0.06, 0.08, 0.22, 8), '#7A8A4A');
+      stem.rotation.z = Math.PI / 2; stem.position.set(-1.15, 0.28, 0);
+      const cut = add(new THREE.CircleGeometry(0.28, 20), tex(cutFaceTex('seeds', '#3C6A2A', '#EEF0CC')));
+      cut.rotation.y = Math.PI / 2; cut.position.set(1.08, 0.28, 0);
       return { group: g, color: COLORS.courgette, w: 2.1 };
     }
     case 'pepper': {
-      const p = add(new THREE.SphereGeometry(0.6, 18, 14), COLORS.pepper, { roughness: 0.35 });
-      p.scale.set(1, 0.75, 0.9); p.position.y = 0.42;
-      const stem = add(new THREE.CylinderGeometry(0.06, 0.08, 0.3, 8), '#4E7A2E');
-      stem.position.set(0, 0.88, 0);
+      // four soft lobes, glossy, with a green stalk
+      const geo = new THREE.SphereGeometry(0.6, 32, 20);
+      const p = geo.attributes.position; const v = new THREE.Vector3();
+      for (let i = 0; i < p.count; i++) {
+        v.fromBufferAttribute(p, i);
+        const a = Math.atan2(v.z, v.x);
+        const k = 1 + 0.08 * Math.cos(a * 4) * (0.5 + 0.5 * Math.max(0, -v.y / 0.6));
+        v.x *= k; v.z *= k; if (v.y < -0.3) v.y *= 0.85;
+        p.setXYZ(i, v.x, v.y, v.z);
+      }
+      geo.computeVertexNormals();
+      const body = add(geo, mat(COLORS.pepper, { roughness: 0.22 }));
+      body.scale.set(1, 0.85, 0.95); body.position.y = 0.48;
+      const stem = add(new THREE.CylinderGeometry(0.05, 0.11, 0.3, 8), '#3F6E26');
+      stem.position.set(0, 1.0, 0); stem.rotation.z = 0.25;
+      const cap = add(new THREE.CylinderGeometry(0.16, 0.2, 0.05, 10), '#4E7A2E');
+      cap.position.set(0, 0.92, 0);
       return { group: g, color: COLORS.pepper, w: 1.2 };
     }
     case 'mushroom': {
+      const capTex = mottleTex('mushcap', { base: '#C9A27C', spots: ['rgba(120,80,50,0.25)', 'rgba(250,235,215,0.35)'], n: 400, size: [1, 6] });
       for (let i = 0; i < 3; i++) {
-        const cap = add(new THREE.SphereGeometry(0.32, 14, 8, 0, Math.PI * 2, 0, Math.PI / 2), COLORS.mushroomCap);
-        cap.position.set(-0.5 + i * 0.5, 0.15, (i % 2) * 0.15);
-        cap.scale.set(1, 0.7, 1);
+        const cap = add(new THREE.SphereGeometry(0.34, 20, 10, 0, Math.PI * 2, 0, Math.PI / 2), tex(capTex, { roughness: 0.7 }));
+        cap.position.set(-0.5 + i * 0.5, 0.12, (i % 2) * 0.16 - 0.05); cap.scale.set(1, 0.72, 1);
+        const rim = add(new THREE.TorusGeometry(0.33, 0.035, 6, 20), '#D9BFA0');
+        rim.rotation.x = Math.PI / 2; rim.position.copy(cap.position); rim.position.y = 0.13;
       }
       return { group: g, color: COLORS.mushroom, w: 1.5 };
     }
     case 'garlic': {
+      // peeled cloves: plump teardrops, slightly curved, ivory
       for (let i = 0; i < 3; i++) {
-        const c = add(new THREE.SphereGeometry(0.16, 10, 8), COLORS.garlic);
-        c.scale.set(1.6, 0.8, 1);
-        c.position.set(-0.3 + i * 0.3, 0.12, (i % 2) * 0.1);
+        const pts = [];
+        for (let k = 0; k <= 12; k++) { const t = k / 12; pts.push(new THREE.Vector2(Math.sin(t * Math.PI) * 0.15 * (1 - t * 0.35) + 0.001, t * 0.55 - 0.27)); }
+        const geo = new THREE.LatheGeometry(pts, 14);
+        geo.scale(1, 1, 0.75);
+        const c = add(geo, mat(COLORS.garlic, { roughness: 0.35 }));
+        c.rotation.z = Math.PI / 2; c.rotation.x = 0.3;
+        c.position.set(-0.3 + i * 0.3, 0.12, (i % 2) * 0.12 - 0.05);
+        const tip = add(new THREE.SphereGeometry(0.03, 6, 4), '#D8CDB0'); tip.position.set(-0.3 + i * 0.3 + 0.28, 0.12, (i % 2) * 0.12 - 0.05);
       }
       return { group: g, color: COLORS.garlic, w: 0.9 };
     }
     case 'chicken': {
-      const c = add(new THREE.SphereGeometry(0.5, 14, 10), COLORS.chicken);
+      const m = tex(mottleTex('chicken', { base: '#EFC1A6', spots: ['rgba(255,240,225,0.6)', 'rgba(220,140,120,0.25)'], n: 160, size: [3, 14] }), { roughness: 0.45 });
+      const c = add(lumpy(new THREE.SphereGeometry(0.5, 20, 14), 0.12, 3, 4), m);
       c.scale.set(1.3, 0.4, 1); c.position.y = 0.18;
       return { group: g, color: COLORS.chicken, w: 1.3 };
     }
     case 'potato': {
-      const c = add(new THREE.SphereGeometry(0.55, 16, 12), COLORS.potato);
+      const m = tex(mottleTex('potato', { base: '#D2B27A', spots: ['rgba(110,80,40,0.35)', 'rgba(240,220,170,0.4)'], n: 260, size: [1, 4] }), { roughness: 0.8 });
+      const c = add(lumpy(new THREE.SphereGeometry(0.55, 22, 16), 0.09, 3, 2), m);
       c.scale.set(1.35, 0.85, 1); c.position.y = 0.45;
       return { group: g, color: '#F2E3B3', w: 1.4 };
     }
     case 'tomato': {
-      const c = add(new THREE.SphereGeometry(0.45, 16, 12), COLORS.tomato, { roughness: 0.35 });
+      const geo = new THREE.SphereGeometry(0.45, 24, 16);
+      const p = geo.attributes.position; const v = new THREE.Vector3();
+      for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i); const a = Math.atan2(v.z, v.x); const k = 1 + 0.04 * Math.cos(a * 5); v.x *= k; v.z *= k; if (v.y > 0.38) v.y = 0.38 + (v.y - 0.38) * 0.3; p.setXYZ(i, v.x, v.y, v.z); }
+      geo.computeVertexNormals();
+      const c = add(geo, mat(COLORS.tomato, { roughness: 0.2 }));
       c.scale.set(1, 0.85, 1); c.position.y = 0.38;
+      for (let i = 0; i < 5; i++) {
+        const sep = add(new THREE.CircleGeometry(0.09, 3), mat('#4E7A2E', { side: THREE.DoubleSide }));
+        sep.rotation.x = -Math.PI / 2; sep.scale.set(0.5, 1.6, 1); sep.rotation.z = (i / 5) * Math.PI * 2;
+        sep.position.set(Math.sin((i / 5) * Math.PI * 2) * 0.08, 0.74, Math.cos((i / 5) * Math.PI * 2) * 0.08);
+      }
       return { group: g, color: COLORS.tomato, w: 0.9 };
     }
     default: {
@@ -509,14 +673,24 @@ export function makeJug(liquid = COLORS.stock) {
 
 export function makeTin(label = '#C9412A') {
   const g = new THREE.Group();
-  const body = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.42, 1.0, 20), mat(COLORS.steel, { metalness: 0.6, roughness: 0.3 }));
+  const steel = mat(COLORS.steel, { metalness: 0.75, roughness: 0.3 });
+  const body = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.42, 1.0, 24, 1, true), steel);
   body.position.y = 0.5;
   g.add(body);
-  const lab = new THREE.Mesh(new THREE.CylinderGeometry(0.425, 0.425, 0.62, 20), mat(label));
-  lab.position.y = 0.5;
+  const lab = new THREE.Mesh(new THREE.CylinderGeometry(0.426, 0.426, 0.66, 24, 1, true), mat(label, { roughness: 0.5 }));
+  lab.position.y = 0.48;
   g.add(lab);
-  const top = new THREE.Mesh(new THREE.CircleGeometry(0.38, 20), mat(COLORS.sauce));
-  top.rotation.x = -Math.PI / 2; top.position.y = 1.0;
+  const band = new THREE.Mesh(new THREE.CylinderGeometry(0.428, 0.428, 0.12, 24, 1, true), mat('#F3EBD9'));
+  band.position.y = 0.5;
+  g.add(band);
+  const base = new THREE.Mesh(new THREE.CircleGeometry(0.42, 24), steel);
+  base.rotation.x = Math.PI / 2; base.position.y = 0.0;
+  g.add(base);
+  const rimT = new THREE.Mesh(new THREE.TorusGeometry(0.41, 0.025, 6, 28), steel);
+  rimT.rotation.x = Math.PI / 2; rimT.position.y = 1.0;
+  g.add(rimT);
+  const top = new THREE.Mesh(new THREE.CircleGeometry(0.4, 24), mat(COLORS.sauce, { roughness: 0.3 }));
+  top.rotation.x = -Math.PI / 2; top.position.y = 0.95;
   g.add(top);
   g.userData.spout = new THREE.Vector3(0, 1.0, -0.4);
   return shadowAll(g);

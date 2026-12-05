@@ -3,6 +3,7 @@ import * as THREE from '../vendor/three.js';
 import { mat, COLORS, makeHand, makeBoard, makeVessel } from './props.js';
 import { clamp, lerp, ease } from './anim.js';
 import { Contents, Steam, Sprinkles, Stream } from './kit.js';
+import { mottleTex } from './looks.js';
 import { ACTIONS } from './actions.js';
 
 // Where things live on the bench (x right, z towards the viewer).
@@ -145,7 +146,9 @@ export class Stage {
   buildKitchen() {
     const s = this.scene;
     // worktop
-    const top = new THREE.Mesh(new THREE.BoxGeometry(17, 0.5, 8.0), mat(COLORS.bench, { roughness: 0.9 }));
+    const stone = mottleTex('bench', { base: '#EEE7DB', spots: ['rgba(120,100,80,0.07)', 'rgba(255,255,255,0.35)', 'rgba(150,130,105,0.06)'], n: 2200, size: [0.6, 2] });
+    stone.repeat.set(5, 2.4);
+    const top = new THREE.Mesh(new THREE.BoxGeometry(17, 0.5, 8.0), new THREE.MeshStandardMaterial({ map: stone, roughness: 0.7 }));
     top.position.set(0, -0.25, 0);
     top.receiveShadow = true;
     s.add(top);
